@@ -238,6 +238,8 @@
     <string name="black_night_mode">Black background in dark mode</string>
     <string name="system_color_accents">Color accents from system</string>
     <string name="incorrect_temperament">Incompatible temperament!</string>
+    <string name="chromatic_as_staff">Chromatic tuner as note staff</string>
+    <string name="chromatic_as_staff_summary">Show the target note on a staff instead of the list of all notes</string>
     <string name="ok">OK</string>
     <string name="new_temperament_requires_adapting_reference_note">New temperament requires adapting the reference note!</string>
     <string name="comma_separator">,\ </string>
