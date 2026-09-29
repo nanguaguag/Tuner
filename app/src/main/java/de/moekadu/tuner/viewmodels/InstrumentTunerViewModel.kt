@@ -54,6 +54,10 @@ class InstrumentTunerViewModel @Inject constructor (
     override val musicalScale: StateFlow<MusicalScale2> get() = temperaments.musicalScale
     override val notePrintOptions: StateFlow<NotePrintOptions2> get() = pref.notePrintOptions
     override val toleranceInCents: StateFlow<Int> get() = pref.toleranceInCents
+    override val keySignature: StateFlow<Int> get() = pref.keySignature
+    override fun onKeySignatureChanged(keySignature: Int) {
+        pref.writeKeySignature(keySignature)
+    }
     override val chromaticAsStaff: StateFlow<Boolean> get() = pref.chromaticAsStaff
 
     private var autodetectedTargetNote = musicalScale.value.referenceNote
