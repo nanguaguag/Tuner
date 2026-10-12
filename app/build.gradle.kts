@@ -95,8 +95,6 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
 
-    implementation(libs.accompanist.permissions)
-
     ksp(libs.hilt.compiler)
 
     implementation(libs.androidx.navigation.compose)

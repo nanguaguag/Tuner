@@ -18,7 +18,6 @@
 */
 package de.moekadu.tuner.ui.preferences
 
-import android.Manifest
 import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,12 +56,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import de.moekadu.tuner.R
 import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.musicalscale.MusicalScale2
+import de.moekadu.tuner.ui.misc.rememberAudioPermissionGranted
 import de.moekadu.tuner.ui.misc.rememberNumberFormatter
 import de.moekadu.tuner.ui.notes.NotePrintOptions2
 import de.moekadu.tuner.ui.notes.NoteSelector
@@ -112,7 +109,6 @@ interface ReferenceNoteDialogFrequencyDetector {
  *   reference note with a valid note, here we can show a message, that we need to reset the note.
  * @param onDismiss Callback when "dismiss" is clicked.
  */
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun ReferenceNoteDialog(
     initialState: MusicalScale2,
@@ -142,8 +138,7 @@ fun ReferenceNoteDialog(
         (numberFormat.toFloatOrNull(frequencyAsString) ?: 1.0f) > 0.0f
     }}
     var frequencyDetectorStarted by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberPermissionState(permission = Manifest.permission.RECORD_AUDIO)
-    val permissionGranted by remember { derivedStateOf { permission.status.isGranted }}
+    val permissionGranted = rememberAudioPermissionGranted()
 
     LifecycleResumeEffect(permissionGranted) {
         if (frequencyDetectorStarted && permissionGranted)

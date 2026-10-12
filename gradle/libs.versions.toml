@@ -1,5 +1,4 @@
 [versions]
-accompanistPermissions = "0.37.3"
 agp = "9.5.1"
 hiltLifecycleViewmodelCompose = "1.4.0"
 kotlin = "2.4.21"
@@ -25,7 +24,6 @@ runtimeTracing = "1.12.1"
 oboe = "1.11.0"
 
 [libraries]
-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanistPermissions" }
 androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activityKtx" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
