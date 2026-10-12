@@ -115,7 +115,9 @@ class MusicalScaleNoteNames2(
      * @param musicalNote Musical note to be checked.
      * @return False if note is null, or has not match. Else true.
      */
-    fun hasMatchingNote(musicalNote: MusicalNote?): Boolean {
-        return musicalNote != null && noteNames.hasNote(musicalNote)
+    fun hasMatchingNote(musicalNote: MusicalNote?): Boolean = if (musicalNote == null) {
+        false
+    } else {
+        noteNames.hasMatch(musicalNote)
     }
 }
