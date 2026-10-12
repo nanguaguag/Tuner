@@ -3,6 +3,7 @@ package de.moekadu.tuner.stretchtuning
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
+import android.util.Log
 import de.moekadu.tuner.BuildConfig
 import de.moekadu.tuner.misc.DefaultValues
 import de.moekadu.tuner.misc.FileCheck
@@ -14,6 +15,7 @@ import de.moekadu.tuner.notenames.NoteModifier
 import de.moekadu.tuner.temperaments.predefinedTemperamentEDO
 import java.io.BufferedReader
 import java.io.BufferedWriter
+import java.io.IOException
 import java.io.StringWriter
 import java.util.Locale
 
@@ -53,11 +55,17 @@ object StretchTuningIO {
             }
     }
 
-    fun readStretchTuningsFromFile(context: Context, uri: Uri): StretchTuningsAndFileCheckResult {
-        return context.contentResolver?.openInputStream(uri)?.use { reader ->
+    fun readStretchTuningsFromFile(context: Context, uri: Uri): StretchTuningsAndFileCheckResult = try {
+        context.contentResolver?.openInputStream(uri)?.use { reader ->
             parseStretchTunings(reader.bufferedReader())
-        } ?: StretchTuningsAndFileCheckResult(FileCheck.Invalid, listOf())
-    }
+        }
+    } catch (e: IOException) {
+        Log.w("Tuner", "Cannot read stretch tunings file $uri", e)
+        null
+    } catch (e: SecurityException) {
+        Log.w("Tuner", "No permission to read stretch tunings file $uri", e)
+        null
+    } ?: StretchTuningsAndFileCheckResult(FileCheck.Invalid, listOf())
 
     fun parseStretchTunings(reader: BufferedReader): StretchTuningsAndFileCheckResult {
         return parseStretchTuningsImpl(reader)
