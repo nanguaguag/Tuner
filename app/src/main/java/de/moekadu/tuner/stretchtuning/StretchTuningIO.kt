@@ -172,13 +172,19 @@ fun parseStretchTuningsImpl(reader: BufferedReader): StretchTuningIO.StretchTuni
         }
 
         // one section ends with a black line (or with the file end)
-        if (!lineConsumed && unstretchedFrequencies.isNotEmpty() && line.isBlank()) {
-            collectedStretchTunings.add(StretchTuning(
-                name = GetTextFromString(name ?: ""),
-                description = GetTextFromString(description ?: ""),
-                unstretchedFrequencies = unstretchedFrequencies.toDoubleArray(),
-                stretchInCents = stretchInCents.toDoubleArray()
-            ))
+        // a section in state SearchData without data is a stretch tuning with no values (only
+        //   name and description), as written by writeStretchTuning for empty stretch tunings
+        if (!lineConsumed && line.isBlank() &&
+            (unstretchedFrequencies.isNotEmpty() || readerState == ReaderState.SearchData)
+        ) {
+            collectedStretchTunings.add(
+                StretchTuning(
+                    name = GetTextFromString(name ?: ""),
+                    description = GetTextFromString(description ?: ""),
+                    unstretchedFrequencies = unstretchedFrequencies.toDoubleArray(),
+                    stretchInCents = stretchInCents.toDoubleArray()
+                )
+            )
             name = null
             description = null
             unstretchedFrequencies.clear()
@@ -244,7 +250,9 @@ fun parseStretchTuningsImpl(reader: BufferedReader): StretchTuningIO.StretchTuni
         }
     }
 
-    if (fileCheckResult == FileCheck.Ok && unstretchedFrequencies.isNotEmpty()) {
+    if (fileCheckResult == FileCheck.Ok &&
+        (unstretchedFrequencies.isNotEmpty() || readerState == ReaderState.SearchData)
+    ) {
         collectedStretchTunings.add(
             StretchTuning(
                 name = GetTextFromString(name ?: ""),
