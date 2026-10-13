@@ -19,6 +19,20 @@ android {
         versionName = "9.2.0"
         testInstrumentationRunner =  "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared")
+                arguments += listOf("-DPITCHFINDER_WITH_OBOE=ON")
+                arguments += listOf("-DPITCHFINDER_WITH_PYTHON_BINDINGS=OFF")
+                arguments += listOf("-DPITCHFINDER_WITH_TESTS=OFF")
+                arguments += listOf("-DPITCHFINDER_WITH_JNI=ON")
+                arguments += listOf("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                //arguments += listOf("-DCMAKE_BUILD_TYPE=Debug")
+                arguments += listOf("-DCMAKE_BUILD_TYPE=RelWithDebInfo")
+                cppFlags += "-fexperimental-library"
+            }
+        }
     }
 
     androidResources {
@@ -42,11 +56,19 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true  // seems to be needed to have compose preview
+        prefab = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/pitchfinder/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 }
 
@@ -57,6 +79,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.oboe)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.ktx)
