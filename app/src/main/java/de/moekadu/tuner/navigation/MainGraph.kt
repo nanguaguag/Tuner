@@ -62,22 +62,22 @@ import de.moekadu.tuner.stretchtuning.StretchTuning
 import de.moekadu.tuner.ui.screens.StretchTuningOverview
 import de.moekadu.tuner.viewmodels.StretchTuningOverviewViewModel
 
-@Composable
-private fun createTemperamentDialogViewModel(
-    controller: NavController, backStackEntry: NavBackStackEntry
-): TemperamentDialog2ViewModel? {
-    val parentEntry = remember(backStackEntry) {
-        try {
-            controller.getBackStackEntry<TemperamentDialogRoute>()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-    return if (parentEntry == null)
-        null
-    else
-        hiltViewModel<TemperamentDialog2ViewModel>(parentEntry)
-}
+//@Composable
+//private fun createTemperamentDialogViewModel(
+//    controller: NavController, backStackEntry: NavBackStackEntry
+//): TemperamentDialog2ViewModel? {
+//    val parentEntry = remember(backStackEntry) {
+//        try {
+//            controller.getBackStackEntry<TemperamentDialogRoute>()
+//        } catch (_: IllegalArgumentException) {
+//            null
+//        }
+//    }
+//    return if (parentEntry == null)
+//        null
+//    else
+//        hiltViewModel<TemperamentDialog2ViewModel>(parentEntry)
+//}
 
 
 fun NavGraphBuilder.mainGraph(
@@ -209,12 +209,12 @@ fun NavGraphBuilder.mainGraph(
         )
     }
 
-    composable<TemperamentDialogRoute> { route ->
+    composable<TemperamentDialogRoute> { //route ->
         val resources = LocalResources.current
-        val viewModel: TemperamentDialog2ViewModel = createTemperamentDialogViewModel(
-            controller = controller,
-            backStackEntry = route
-        )!!
+        val viewModel: TemperamentDialog2ViewModel = hiltViewModel() // createTemperamentDialogViewModel(
+            // controller = controller,
+            // backStackEntry = route
+        //)!!
 
         TemperamentsDialog2(
             state = viewModel,

@@ -15,7 +15,7 @@ android {
         applicationId = "de.moekadu.tuner"
         minSdk = 24
         targetSdk = 37
-        versionCode = 50
+        versionCode = 51
         versionName = "9.2.0"
         testInstrumentationRunner =  "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -26,16 +26,16 @@ android {
     }
 
     buildTypes { release {
-            isShrinkResources = true
-            isMinifyEnabled = true
+            //isShrinkResources = true
+            isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
 
-            ndk {
-                debugSymbolLevel = "SYMBOL_TABLE"
-            }
+//            ndk {
+//                debugSymbolLevel = "SYMBOL_TABLE"
+//            }
         }
     }
 
