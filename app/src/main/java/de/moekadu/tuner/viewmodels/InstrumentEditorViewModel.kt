@@ -27,12 +27,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.moekadu.tuner.instruments.Instrument
 import de.moekadu.tuner.instruments.InstrumentIcon
 import de.moekadu.tuner.instruments.instrumentChromatic
-import de.moekadu.tuner.notedetection.FrequencyDetectionCollectedResults
-import de.moekadu.tuner.notedetection.FrequencyEvaluationResult
 import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner
+import de.moekadu.tuner.tuner.Tuner2
 import de.moekadu.tuner.ui.instruments.StringWithInfo
 import de.moekadu.tuner.ui.instruments.StringsState
 import de.moekadu.tuner.ui.notes.NoteDetectorState
@@ -132,20 +130,18 @@ class InstrumentEditorViewModel @AssistedInject constructor(
     }
 
     private val instrumentChromaticFlow = MutableStateFlow(instrumentChromatic)
-    private val tuner = Tuner(
+    private val tuner = Tuner2(
         pref,
         instrumentChromaticFlow,
         musicalScale,
         viewModelScope,
-        onResultAvailableListener = object : Tuner.OnResultAvailableListener {
-            override fun onFrequencyDetected(result: FrequencyDetectionCollectedResults) {}
-
-            override fun onFrequencyEvaluated(result: FrequencyEvaluationResult) {
-                result.target?.let { tuningTarget ->
-                    noteDetectorState.hitNote(tuningTarget.note)
-                }
+        onFrequencyDetected = null,
+        onFrequencyEvaluated = { result ->
+            result.target?.let { tuningTarget ->
+                noteDetectorState.hitNote(tuningTarget.note)
             }
-        }
+        },
+        enableWaveWriter = false
     )
 
 //    private fun setInstrument(instrument: Instrument) {
@@ -174,5 +170,9 @@ class InstrumentEditorViewModel @AssistedInject constructor(
     }
     fun stopTuner() {
         tuner.disconnect()
+    }
+
+    override fun onCleared() {
+        tuner.finalize()
     }
 }

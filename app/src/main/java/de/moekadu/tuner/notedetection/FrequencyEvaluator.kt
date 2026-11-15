@@ -22,6 +22,7 @@ import de.moekadu.tuner.instruments.Instrument
 import de.moekadu.tuner.misc.DefaultValues
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.musicalscale.MusicalScale2
+import de.moekadu.tuner.pitchfinder.PitchFinderResult
 import kotlin.math.log10
 
 /** Result of FrequencyEvaluator.
@@ -48,7 +49,7 @@ data class FrequencyEvaluationResult(
  *   ignore the sample.
  * @param sensitivity Another measure to sort out bad samples. A value from 0 to 100. If 0, we
  *   will never use a signal. If 100 we use every signal. If somewhere between we evaluate the
- *   harmonic energy of the signal an require its absolute values to be high enough.
+ *   harmonic energy of the signal and require its absolute values to be high enough.
  * @param musicalScale Musical scale which maps frequencies to notes.
  * @param instrument Instrument which defines the allowed notes.
  */
@@ -74,9 +75,9 @@ class FrequencyEvaluator(
 
     private val tuningTargetComputer = TuningTargetComputer(musicalScale, instrument, toleranceInCents)
     private var currentTargetNote: MusicalNote? = null
-    private var timeStepOfLastSuccessfulFrequencyDetection = 0
+    private var timeStepOfLastSuccessfulFrequencyDetection = 0L
 
-    private var lastTime = 0
+    private var lastTime = 0L
 
     fun evaluate(
         frequencyCollectionResults: FrequencyDetectionCollectedResults?,
@@ -100,7 +101,7 @@ class FrequencyEvaluator(
 
 //                Log.v("Tuner", "FrequencyEvaluator.evaluate: smoothedFrequency=$smoothedFrequency")
                 if (smoothedFrequency > 0f) {
-                    timeStepOfLastSuccessfulFrequencyDetection = frequencyDetectionTimeStep
+                    timeStepOfLastSuccessfulFrequencyDetection = frequencyDetectionTimeStep.toLong()
                     tuningTargetComputer(
                         smoothedFrequency,
                         currentTargetNote,
@@ -118,7 +119,7 @@ class FrequencyEvaluator(
             currentTargetNote = it
         }
 
-        val time = frequencyCollectionResults?.timeSeries?.framePosition ?: 0
+        val time = frequencyCollectionResults?.timeSeries?.framePosition?.toLong() ?: 0L
 //        val diff = time - lastTime
         lastTime = time
 //        Log.v("Tuner", "FrequencyEvaluator.evaluate: time since last update = $diff")
@@ -141,6 +142,58 @@ class FrequencyEvaluator(
 //            _currentFrequency.value = it.smoothedFrequency
 //    }
 
+
+    fun evaluate(
+        frequencyDetectionResults: PitchFinderResult?,
+        userDefinedNote: MusicalNote?
+    ): FrequencyEvaluationResult {
+        var smoothedFrequency = 0f
+        var frequencyDetectionTimeStep = -1L
+        var dt = -1f
+//        Log.v("Tuner", "FrequencyEvaluator.evaluate: frequencyCollectionResults = $frequencyCollectionResults")
+        val newTarget = frequencyDetectionResults?.let {
+            frequencyDetectionTimeStep = it.samplesStartIndex
+            dt = it.dt
+//            Log.v("Tuner", "FrequencyEvaluator.evaluate: noise = ${it.noise}, maxNoise=$maxNoise, f=${it.frequency}")
+            val requiredEnergyLevel = 100 - sensitivity - 0.0001f // minus a very small number, to make sure, that a level of 0 always enables evaluation for sensitivity 100
+//            Log.v("Tuner", "FrequencyEvaluator.evaluate: energy = ${it.harmonicEnergyAbsolute} signalLevel = ${transformEnergyToLevelFrom0To100(it.harmonicEnergyAbsolute)}, required = $requiredEnergyLevel")
+            if (it.noise < maxNoise
+                && it.harmonicEnergyRelative >= minHarmonicEnergyContent
+                && transformEnergyToLevelFrom0To100(it.harmonicEnergyAbsolute) >= requiredEnergyLevel
+            ) {
+                smoothedFrequency = smoother(it.frequency)
+
+//                Log.v("Tuner", "FrequencyEvaluator.evaluate: smoothedFrequency=$smoothedFrequency")
+                if (smoothedFrequency > 0f) {
+                    timeStepOfLastSuccessfulFrequencyDetection = frequencyDetectionTimeStep
+                    tuningTargetComputer(
+                        smoothedFrequency,
+                        currentTargetNote,
+                        userDefinedNote
+                    )
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        }
+
+        newTarget?.note?.let {
+            currentTargetNote = it
+        }
+
+        val time = frequencyDetectionResults?.samplesStartIndex ?: 0L
+//        val diff = time - lastTime
+        lastTime = time
+//        Log.v("Tuner", "FrequencyEvaluator.evaluate: time since last update = $diff")
+        return FrequencyEvaluationResult(
+            smoothedFrequency,
+            newTarget,
+            (frequencyDetectionTimeStep - timeStepOfLastSuccessfulFrequencyDetection) * dt,
+            frequencyDetectionTimeStep.toInt() // TODO: change this to Long
+        )
+    }
     private fun transformEnergyToLevelFrom0To100(energy: Float): Float {
         // sine waves of maximum amplitude (1f) would have a level of log10(1f)
         // but normal levels are normally much below 1, 1e-3 seems good enough

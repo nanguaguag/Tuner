@@ -119,7 +119,7 @@ interface ScientificTunerData {
     fun stopTuner()
 
     fun storeCurrentWaveWriterSnapshot()
-    fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri, sampleRate: Int)
+    fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri)
 }
 
 @Composable
@@ -147,7 +147,8 @@ fun ScientificTuner(
         contract = ActivityResultContracts.CreateDocument("audio/wav")
     ) { uri ->
         if (uri != null) {
-            data.writeStoredWaveWriterSnapshot(context, uri, data.sampleRate)
+            data.writeStoredWaveWriterSnapshot(context, uri)
+
             val filename = getFilenameFromUri(context, uri)
             Toast.makeText(
                 context, resources.getString(R.string.writing_wave_file, filename), Toast.LENGTH_LONG
@@ -641,7 +642,7 @@ class TestScientificTunerData : ScientificTunerData {
     override fun stopTuner() {}
 
     override fun storeCurrentWaveWriterSnapshot() {}
-    override fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri, sampleRate: Int) {}
+    override fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri) {}
 }
 
 @Preview(widthDp = 300, heightDp = 600, showBackground = true)

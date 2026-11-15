@@ -26,15 +26,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.moekadu.tuner.instruments.Instrument
 import de.moekadu.tuner.instruments.InstrumentResources
-import de.moekadu.tuner.notedetection.FrequencyDetectionCollectedResults
-import de.moekadu.tuner.notedetection.FrequencyEvaluationResult
 import de.moekadu.tuner.notedetection.TuningState
 import de.moekadu.tuner.notedetection.checkTuning
 import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.musicalscale.MusicalScale2
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner
+import de.moekadu.tuner.tuner.Tuner2
 import de.moekadu.tuner.ui.instruments.StringWithInfo
 import de.moekadu.tuner.ui.instruments.StringsState
 import de.moekadu.tuner.ui.notes.NotePrintOptions2
@@ -103,27 +101,25 @@ class InstrumentTunerViewModel @Inject constructor (
         resetTuningState(null)
     }
 
-    private val tuner = Tuner(
+    private val tuner = Tuner2(
         pref,
         instruments.currentInstrument,
         musicalScale,
         viewModelScope,
-        onResultAvailableListener = object : Tuner.OnResultAvailableListener {
-            override fun onFrequencyDetected(result: FrequencyDetectionCollectedResults) { }
+        onFrequencyDetected = null,
+        onFrequencyEvaluated = { result ->
+            if (result.smoothedFrequency > 0f) {
+                pitchHistoryState.addFrequency(result.smoothedFrequency)
+                currentSmoothedFrequency = result.smoothedFrequency
 
-            override fun onFrequencyEvaluated(result: FrequencyEvaluationResult) {
-                if (result.smoothedFrequency > 0f) {
-                    pitchHistoryState.addFrequency(result.smoothedFrequency)
-                    currentSmoothedFrequency = result.smoothedFrequency
-
-                    result.target?.let { tuningTarget ->
-                        handleTargetNoteOnAutodetectChange(tuningTarget.note)
-                    }
+                result.target?.let { tuningTarget ->
+                    handleTargetNoteOnAutodetectChange(tuningTarget.note)
                 }
-                //Log.v("Tuner", "ScientificTunerViewModel: dt = ${result.timeSinceThereIsNoFrequencyDetectionResult}")
-                resetTuningState(result.timeSinceThereIsNoFrequencyDetectionResult)
             }
-        }
+            //Log.v("Tuner", "ScientificTunerViewModel: dt = ${result.timeSinceThereIsNoFrequencyDetectionResult}")
+            resetTuningState(result.timeSinceThereIsNoFrequencyDetectionResult)
+        },
+        enableWaveWriter = false
     )
 
 
@@ -159,6 +155,10 @@ class InstrumentTunerViewModel @Inject constructor (
         tuner.disconnect()
     }
 
+    override fun onCleared() {
+        tuner.finalize()
+    }
+
     private fun handleTargetNoteOnSelectionChange(
         selectedNoteKey: Int? = null,
     ) {
@@ -175,6 +175,9 @@ class InstrumentTunerViewModel @Inject constructor (
 
         if (selectedNoteKey != null) {
             targetNoteForLockButton = targetNote
+            tuner.setUserDefinedTargetNote(targetNote)
+        } else {
+            tuner.setUserDefinedTargetNote(null)
         }
     }
 

@@ -19,6 +19,7 @@
 package de.moekadu.tuner.notedetection
 
 import de.moekadu.tuner.misc.DefaultValues
+import de.moekadu.tuner.pitchfinder.PitchFinderResult
 import kotlin.math.log10
 
 /** Postprocess frequency.
@@ -69,6 +70,27 @@ class FrequencyEvaluatorSimple(
                 smoothedFrequency = smoother(it.frequency)
             }
         }
+        return smoothedFrequency
+    }
+
+    /** Evaluate results.
+     * @param pitchFinderResult Input from pitch finder.
+     * @return Postprocessed (smoothed and filtered) frequency or 0f if sample should be discarded.
+     */
+    fun evaluate(pitchFinderResult: PitchFinderResult): Float {
+        var smoothedFrequency = 0f
+//        Log.v("Tuner", "FrequencyEvaluator.evaluate: frequencyCollectionResults = $frequencyCollectionResults")
+        //            Log.v("Tuner", "FrequencyEvaluator.evaluate: noise = ${it.noise}, maxNoise=$maxNoise, f=${it.frequency}")
+        val requiredEnergyLevel =
+            100 - sensitivity - 0.0001f // minus a very small number, to make sure, that a level of 0 always enables evaluation for sensitivity 100
+//            Log.v("Tuner", "FrequencyEvaluator.evaluate: energy = ${it.harmonicEnergyAbsolute} signalLevel = ${transformEnergyToLevelFrom0To100(it.harmonicEnergyAbsolute)}, required = $requiredEnergyLevel")
+        if (pitchFinderResult.noise < maxNoise
+            && pitchFinderResult.harmonicEnergyRelative >= minHarmonicEnergyContent
+            && transformEnergyToLevelFrom0To100(pitchFinderResult.harmonicEnergyAbsolute) >= requiredEnergyLevel
+        ) {
+            smoothedFrequency = smoother(pitchFinderResult.frequency)
+        }
+
         return smoothedFrequency
     }
 

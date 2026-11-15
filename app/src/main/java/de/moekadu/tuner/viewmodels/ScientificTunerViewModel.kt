@@ -29,15 +29,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.moekadu.tuner.hilt.ApplicationScope
 import de.moekadu.tuner.instruments.instrumentChromatic
-import de.moekadu.tuner.notedetection.FrequencyDetectionCollectedResults
-import de.moekadu.tuner.notedetection.FrequencyEvaluationResult
 import de.moekadu.tuner.notedetection.TuningState
 import de.moekadu.tuner.notedetection.checkTuning
 import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.musicalscale.MusicalScale2
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner
+import de.moekadu.tuner.tuner.Tuner2
 import de.moekadu.tuner.ui.notes.NotePrintOptions2
 import de.moekadu.tuner.ui.plot.GestureBasedViewPort
 import de.moekadu.tuner.ui.plot.LineCoordinates
@@ -84,50 +82,59 @@ class ScientificTunerViewModel @Inject constructor (
             by mutableStateOf(musicalScale.value.referenceNote)
 
     private val instrumentChromaticFlow = MutableStateFlow(instrumentChromatic)
-    private val tuner = Tuner(
+    private val tuner = Tuner2(
         pref,
         instrumentChromaticFlow,
         musicalScale,
         viewModelScope,
-        onResultAvailableListener = object : Tuner.OnResultAvailableListener {
-            override fun onFrequencyDetected(result: FrequencyDetectionCollectedResults) {
-                // Set frequency plot
-                frequencyPlotData = frequencyPlotData.mutate(
-                    result.frequencySpectrum.frequencies,
-                    result.frequencySpectrum.plottingSpectrumNormalized
-                )
-                harmonicFrequencies = harmonicFrequencies.mutate(
-                    result.harmonics.size, { result.harmonics[it].frequency }
-                )
+        onFrequencyDetected = { result ->
+            val scalingFactorSpecSquared = if (result.spectrumSquaredMin == result.spectrumSquaredMax)
+                1.0f
+            else
+                1.0f / (result.spectrumSquaredMax - result.spectrumSquaredMin)
 
-                // Set correlation plot
-                correlationPlotData = correlationPlotData.mutate(
-                    result.autoCorrelation.times,
-                    result.autoCorrelation.plotValuesNormalized
-                )
-                correlationPlotDataYZeroPosition = result.autoCorrelation.plotValuesNormalizedZero
+            frequencyPlotData = frequencyPlotData.mutate(
+                result.spectrumSquared.size,
+                {i -> result.df  *i },// result.frequencySpectrum.frequencies,
+                {i -> scalingFactorSpecSquared * (result.spectrumSquared[i] - result.spectrumSquaredMin)}
+            )
+            harmonicFrequencies = harmonicFrequencies.mutate(
+                result.numHarmonicFrequencies, { result.harmonicFrequencies[it] }
+                //result.harmonics.size, { result.harmonics[it].frequency }
+            )
 
-                currentFrequency = result.frequency
-            }
+            // Set correlation plot
+            val scalingFactorAutocorrelation = if (result.autocorrelationMin == result.autocorrelationMax)
+                1.0f
+            else
+                1.0f / (result.autocorrelationMax - result.autocorrelationMin)
+            correlationPlotData = correlationPlotData.mutate(
+                result.autocorrelation.size,
+                {i -> result.dt * i}, // result.autoCorrelation.times,
+                {i -> scalingFactorAutocorrelation * (result.autocorrelation[i] - result.autocorrelationMin) } //result.autoCorrelation.plotValuesNormalized
+            )
 
-            override fun onFrequencyEvaluated(result: FrequencyEvaluationResult) {
-                if (result.smoothedFrequency > 0f) {
-                    pitchHistoryState.addFrequency(result.smoothedFrequency)
-                    result.target?.let { tuningTarget ->
-                        targetNote = tuningTarget.note
-                        tuningState = checkTuning(
-                            result.smoothedFrequency,
-                            tuningTarget.frequency,
-                            toleranceInCents.value.toFloat()
-                        )
-                    }
+            correlationPlotDataYZeroPosition = -scalingFactorAutocorrelation * result.autocorrelationMin
+
+            currentFrequency = result.frequency
+        },
+        onFrequencyEvaluated = { result ->
+            if (result.smoothedFrequency > 0f) {
+                pitchHistoryState.addFrequency(result.smoothedFrequency)
+                result.target?.let { tuningTarget ->
+                    targetNote = tuningTarget.note
+                    tuningState = checkTuning(
+                        result.smoothedFrequency,
+                        tuningTarget.frequency,
+                        toleranceInCents.value.toFloat()
+                    )
                 }
-                //Log.v("Tuner", "ScientificTunerViewModel: dt = ${result.timeSinceThereIsNoFrequencyDetectionResult}")
-                if (result.timeSinceThereIsNoFrequencyDetectionResult > DURATION_FOR_MARKING_NOTEDETECTION_AS_INACTIVE)
-                    tuningState = TuningState.Unknown
             }
-
-        }
+            //Log.v("Tuner", "ScientificTunerViewModel: dt = ${result.timeSinceThereIsNoFrequencyDetectionResult}")
+            if (result.timeSinceThereIsNoFrequencyDetectionResult > DURATION_FOR_MARKING_NOTEDETECTION_AS_INACTIVE)
+                tuningState = TuningState.Unknown
+        },
+        enableWaveWriter = true
     )
 
 
@@ -158,15 +165,19 @@ class ScientificTunerViewModel @Inject constructor (
         tuner.disconnect()
     }
 
+    override fun onCleared() {
+        tuner.finalize()
+    }
+
     override fun storeCurrentWaveWriterSnapshot() {
         applicationScope.launch {
             tuner.storeCurrentWaveWriterSnapshot()
         }
     }
 
-    override fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri, sampleRate: Int) {
+    override fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri) {
         applicationScope.launch {
-            tuner.writeStoredWaveWriterSnapshot(context, uri, sampleRate)
+            tuner.writeStoredWaveWriterSnapshot(context, uri)
         }
     }
 

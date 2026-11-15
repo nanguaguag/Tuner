@@ -26,7 +26,6 @@ android {
                 arguments += listOf("-DPITCHFINDER_WITH_OBOE=ON")
                 arguments += listOf("-DPITCHFINDER_WITH_PYTHON_BINDINGS=OFF")
                 arguments += listOf("-DPITCHFINDER_WITH_TESTS=OFF")
-                arguments += listOf("-DPITCHFINDER_WITH_JNI=ON")
                 arguments += listOf("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
                 //arguments += listOf("-DCMAKE_BUILD_TYPE=Debug")
                 arguments += listOf("-DCMAKE_BUILD_TYPE=RelWithDebInfo")

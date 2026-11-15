@@ -28,7 +28,7 @@ enum class BaseNote {
 
 /** Modifiers for base notes.
  * The ordering is due to the sharpness level used for printing, the first
- * note is the most flat note and the last note is the most sharp note.
+ * note is the flattest note and the last note is the sharpest note.
  * As said, the ordering is just as used for printing, it does NOT mean,
  * that within an actual scale, this is true. It is e.g. possible that NaturalUpUp
  * is more sharp than SharpDownDown.
@@ -48,7 +48,7 @@ enum class NoteModifier {
  * @param modifier Modifier of note (none, sharp, flat, ...).
  * @param octave Octave index if the note.
  * @param octaveOffset While the note is on a specific octave, the actually printed octave
- *   should can be different and the octaveOffset is defining this difference. E.g. if you have
+ *   can be different and the octaveOffset is defining this difference. E.g. if you have
  *   scale like
  *      octave 3: C3, D3, .... B3, Cb4    ;   octave 4: C4, D4 ...
  *   In this case th Cb4 belongs to octave 3, but it should be printed as Cb4, so the octaveOffset

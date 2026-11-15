@@ -133,14 +133,14 @@ class WaveWriter {
     }
 }
 
-fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray) {
+fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray, indexEnd: Int = data.size) {
     if (uri == null || context == null)
         return
     val bitsPerSample: Short = 32
     val numChannels: Short = 1
     val byteRate = sampleRate * numChannels * bitsPerSample / 8
     val blockAlign = (numChannels * (bitsPerSample / 8)).toShort()
-    val dataSize = data.size * bitsPerSample / 8
+    val dataSize = indexEnd * bitsPerSample / 8
 
     //val fileSizeInBytes = 44 + bitsPerSample / 8 * data.size
     context.contentResolver?.openOutputStream(uri, "wt")?.use { stream ->
@@ -157,7 +157,7 @@ fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray) {
         buffer.order(ByteOrder.BIG_ENDIAN)
         buffer.put("WAVE".toByteArray())  // format (4 bytes)
 
-        // format section (size 36 or 38 depending if extension is present or not
+        // format section (size 36 or 38 depending on if extension is present or not
         buffer.put("fmt ".toByteArray())  // subchunk id (4 bytes)
         buffer.order(ByteOrder.LITTLE_ENDIAN)
         buffer.putInt(18)  // (Subchunk size) 16 is needed for PCM, i.e. "size of extension is not present", 18 for IEEE_FLOAT (4 bytes)
@@ -176,10 +176,10 @@ fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray) {
         channel.write(buffer)
 
         // data section
-        val dataBuffer = ByteBuffer.allocate(data.size * (bitsPerSample / 8))
+        val dataBuffer = ByteBuffer.allocate(indexEnd * (bitsPerSample / 8))
         dataBuffer.order(ByteOrder.LITTLE_ENDIAN)
         val dataBufferFloat = dataBuffer.asFloatBuffer()
-        dataBufferFloat.put(data)
+        dataBufferFloat.put(data, 0, indexEnd)
         dataBufferFloat.flip()
         dataBuffer.position(dataBufferFloat.position() * (bitsPerSample / 8))
         dataBuffer.limit(dataBufferFloat.limit() * (bitsPerSample / 8))

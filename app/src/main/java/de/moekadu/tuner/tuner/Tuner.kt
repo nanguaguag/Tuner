@@ -20,6 +20,7 @@ package de.moekadu.tuner.tuner
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import de.moekadu.tuner.instruments.Instrument
 import de.moekadu.tuner.misc.DefaultValues
 import de.moekadu.tuner.misc.MemoryPool
@@ -269,11 +270,11 @@ class Tuner(
         }
     }
 
-    suspend fun storeCurrentWaveWriterSnapshot() {
-        waveWriter.storeSnapshot()
-    }
-
-    suspend fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri, sampleRate: Int) {
-        waveWriter.writeStoredSnapshot(context, uri, sampleRate)
-    }
+//    suspend fun storeCurrentWaveWriterSnapshot() {
+//        waveWriter.storeSnapshot()
+//    }
+//
+//    suspend fun writeStoredWaveWriterSnapshot(context: Context, uri: Uri, sampleRate: Int) {
+//        waveWriter.writeStoredSnapshot(context, uri, sampleRate)
+//    }
 }
