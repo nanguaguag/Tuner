@@ -49,9 +49,7 @@ private fun temperamentToTable(temperament: EditableTemperament)
             noteLine?.ratio,
             isFirstLine = index == 0,
             isOctaveLine = index == temperament.noteLines.size - 1,
-            decreasingValueError = if (index == 0)
-                false
-            else if (cent != null && centPrevious != null)
+            decreasingValueError = index != 0 && if (cent != null && centPrevious != null)
                 cent <= centPrevious
             else
                 false,

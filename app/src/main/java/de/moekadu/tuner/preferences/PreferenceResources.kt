@@ -135,11 +135,11 @@ class PreferenceResources @Inject constructor(
     }
 
     // window size
-    private val windowSizeExponentPref = createPreference("window_size_exponent", 12)
+    private val windowSizeExponentPref = createPreference("window_size_exponent", 13)
     val windowSizeExponent = windowSizeExponentPref.asStateFlow()
     val windowSize = windowSizeExponent
         .map { 2f.pow(it).roundToInt() }
-        .stateIn(applicationScope, SharingStarted.Eagerly, 2f.pow(12).roundToInt())
+        .stateIn(applicationScope, SharingStarted.Eagerly, 2f.pow(13).roundToInt())
 
     fun writeWindowSize(windowSizeExponent: Int) {
         windowSizeExponentPref.set(windowSizeExponent)

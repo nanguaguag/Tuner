@@ -123,9 +123,7 @@ fun EditableTemperament.hasErrors(): Boolean {
         { noteLines[it]?.note },
         null
     )
-    if (noteNameError != TemperamentValidityChecks.NoteNameError.None)
-        return true
-    return false
+    return noteNameError != TemperamentValidityChecks.NoteNameError.None
 }
 
 fun EditableTemperament.toTemperament3Custom(): Temperament3Custom? {

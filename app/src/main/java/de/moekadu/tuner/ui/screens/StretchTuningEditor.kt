@@ -489,7 +489,7 @@ fun StretchTuningEditorPreview() {
     TunerTheme {
         val state = remember { TestStretchTuningState() }
 
-        Surface() {
+        Surface {
             StretchTuningEditor(state,
                 modifier = Modifier.fillMaxSize()
             )

@@ -32,7 +32,7 @@ import kotlin.math.log10
  *   ignore the sample.
  * @param sensitivity Another measure to sort out bad samples. A value from 0 to 100. If 0, we
  *   will never use a signal. If 100 we use every signal. If somewhere between we evaluate the
- *   harmonic energy of the signal an require its absolute values to be high enough.
+ *   harmonic energy of the signal we require its absolute values to be high enough.
  */
 class FrequencyEvaluatorSimple(
     numMovingAverage: Int,
@@ -50,28 +50,6 @@ class FrequencyEvaluatorSimple(
         minNumValuesForValidMean = 2,
         numBuffers = 3
     )
-
-    /** Evaluate results.
-     * @param frequencyCollectionResults Input from frequency detector.
-     * @return Postprocessed (smoothed and filtered) frequency or 0f if sample should be discarded.
-     */
-    fun evaluate(frequencyCollectionResults: FrequencyDetectionCollectedResults?): Float {
-        var smoothedFrequency = 0f
-//        Log.v("Tuner", "FrequencyEvaluator.evaluate: frequencyCollectionResults = $frequencyCollectionResults")
-        frequencyCollectionResults?.let {
-//            Log.v("Tuner", "FrequencyEvaluator.evaluate: noise = ${it.noise}, maxNoise=$maxNoise, f=${it.frequency}")
-            val requiredEnergyLevel =
-                100 - sensitivity - 0.0001f // minus a very small number, to make sure, that a level of 0 always enables evaluation for sensitivity 100
-//            Log.v("Tuner", "FrequencyEvaluator.evaluate: energy = ${it.harmonicEnergyAbsolute} signalLevel = ${transformEnergyToLevelFrom0To100(it.harmonicEnergyAbsolute)}, required = $requiredEnergyLevel")
-            if (it.noise < maxNoise
-                && it.harmonicEnergyContentRelative >= minHarmonicEnergyContent
-                && transformEnergyToLevelFrom0To100(it.harmonicEnergyAbsolute) >= requiredEnergyLevel
-            ) {
-                smoothedFrequency = smoother(it.frequency)
-            }
-        }
-        return smoothedFrequency
-    }
 
     /** Evaluate results.
      * @param pitchFinderResult Input from pitch finder.

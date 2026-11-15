@@ -1,13 +1,7 @@
 package de.moekadu.tuner.tuner
 
 import de.moekadu.tuner.misc.DefaultValues
-import de.moekadu.tuner.misc.MemoryPool
-import de.moekadu.tuner.notedetection.AcousticZeroWeighting
-import de.moekadu.tuner.notedetection.FrequencyDetectionCollectedResults
-import de.moekadu.tuner.notedetection.FrequencyDetectionResultCollector
 import de.moekadu.tuner.notedetection.FrequencyEvaluatorSimple
-import de.moekadu.tuner.notedetection.launchSoundSourceJob
-import de.moekadu.tuner.notedetection.testFunction
 import de.moekadu.tuner.pitchfinder.PitchFinder
 import de.moekadu.tuner.pitchfinder.PitchFinderResult
 import de.moekadu.tuner.preferences.PreferenceResources
@@ -15,13 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.consumeAsFlow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,14 +45,6 @@ class SimpleFrequencyDetector2(
                     job = scope.launch { run() }
             }
         }
-//        scope.launch {
-//            channel.consumeAsFlow()
-//                .collectLatest { command ->
-//                    if (this@launch.isActive && command == Command.Reconnect)
-//                        run()
-//                    // Log.v("Tuner", "Tuner: after 'if run'")
-//                }
-//        }
     }
 
     /** Start frequency detection. */

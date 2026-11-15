@@ -178,11 +178,7 @@ class PreferenceResourcesOld @Inject constructor (
         val predefinedTemperaments = predefinedTemperaments()
         val t = predefinedTemperaments.firstOrNull {
             val name = it.name
-            if (name is GetTextFromResId) {
-                name.id == rid
-            } else {
-                false
-            }
+            name is GetTextFromResId && name.id == rid
         }
 
         return t

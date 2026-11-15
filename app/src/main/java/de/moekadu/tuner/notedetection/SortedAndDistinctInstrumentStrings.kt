@@ -55,14 +55,10 @@ class SortedAndDistinctInstrumentStrings(
             numDifferentNotes == 0 -> false
             else -> {
                 val noteIndices = musicalScale.getMatchingNoteIndices(note)
-                if (noteIndices.isEmpty()) {
-                    false
-                } else {
-                    noteIndices.firstOrNull { noteIndex ->
-                        val sortedStringListIndex = sortedAndDistinctNoteIndices.binarySearch(noteIndex)
-                        sortedStringListIndex >= 0
-                    } != null
-                }
+                noteIndices.isNotEmpty() && noteIndices.firstOrNull { noteIndex ->
+                    val sortedStringListIndex = sortedAndDistinctNoteIndices.binarySearch(noteIndex)
+                    sortedStringListIndex >= 0
+                } != null
             }
         }
     }

@@ -308,15 +308,15 @@ fun Preferences(
                     iconId = R.drawable.ic_window_size
                 )
             }
-            item {
-                val windowingFunction by pref.windowing.collectAsStateWithLifecycle()
-                SimplePreference(
-                    name = stringResource(id = R.string.windowing_function),
-                    supporting = stringResource(id = windowingFunction.stringResourceId),
-                    iconId = R.drawable.ic_window_function,
-                    modifier = Modifier.clickable { onWindowingFunctionClicked() }
-                )
-            }
+//            item {
+//                val windowingFunction by pref.windowing.collectAsStateWithLifecycle()
+//                SimplePreference(
+//                    name = stringResource(id = R.string.windowing_function),
+//                    supporting = stringResource(id = windowingFunction.stringResourceId),
+//                    iconId = R.drawable.ic_window_function,
+//                    modifier = Modifier.clickable { onWindowingFunctionClicked() }
+//                )
+//            }
             item {
                 val overlap by pref.overlap.collectAsStateWithLifecycle()
                 SliderPreference(

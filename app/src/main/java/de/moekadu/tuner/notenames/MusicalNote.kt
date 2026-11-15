@@ -113,15 +113,11 @@ data class MusicalNote(val base: BaseNote, val modifier: NoteModifier, val octav
      * @return True if notes are the same (ignoring the octave but not octave offset).
      */
     fun equalsIgnoreOctave(other: MusicalNote?): Boolean {
-        return if (other == null) {
-            false
-        } else {
-            (base == other.base && modifier == other.modifier
-                    && octaveOffset == other.octaveOffset
-                    && enharmonicBase == other.enharmonicBase
-                    && enharmonicModifier == other.enharmonicModifier
-                    && enharmonicOctaveOffset == other.enharmonicOctaveOffset)
-        }
+        return other != null && (base == other.base && modifier == other.modifier
+                && octaveOffset == other.octaveOffset
+                && enharmonicBase == other.enharmonicBase
+                && enharmonicModifier == other.enharmonicModifier
+                && enharmonicOctaveOffset == other.enharmonicOctaveOffset)
     }
     companion object {
         /** Parse a string (which normally is created with "asString" and return the resulting note. */

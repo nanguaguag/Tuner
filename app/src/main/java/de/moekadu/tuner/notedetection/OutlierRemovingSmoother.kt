@@ -67,21 +67,19 @@ class OutlierRemovingSmoothingBuffer(
      *  @return True, if the value was added, else false.
      */
     fun append(value: Float): Boolean {
-        if (maxSize == 0)
-            return false
-
-//        Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: value=$value, min=$minValue, max=$maxValue, deviation=${computeDeviation(value)}, maxRelativeDeviation=$maxRelativeDeviation}")
-        return if (value < minValue || value > maxValue || computeDeviation(value) > maxRelativeDeviation){
-//            Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: incrementOutlierCount")
+        return maxSize != 0 && if (value < minValue || value > maxValue || computeDeviation(value) > maxRelativeDeviation){
+    //            Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: incrementOutlierCount")
             incrementOutlierCount()
             false
         } else {
             addValueToBuffer(value)
             numSuccessiveOutliers = 0
             mean = computeMean()
-//            Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: addValue, mean=$mean")
+    //            Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: addValue, mean=$mean")
             true
         }
+
+//        Log.v("Tuner", "OutlierRemovingSmootherBuffer.append: value=$value, min=$minValue, max=$maxValue, deviation=${computeDeviation(value)}, maxRelativeDeviation=$maxRelativeDeviation}")
     }
 
     /** Increment outlier count

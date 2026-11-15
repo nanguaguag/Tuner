@@ -543,7 +543,7 @@ fun NoteWithEnharmonic(
                         properties != propertiesEnharmonic
         )
         if (printDefault) {
-            Text(text = noteAsString!!, color = colorResolved)
+            Text(text = noteAsString, color = colorResolved)
         }
         if (printDefault && printEnharmonic) {
             Text(
@@ -555,7 +555,7 @@ fun NoteWithEnharmonic(
             )
         }
         if (printEnharmonic) {
-            Text(text = noteAsStringEnharmonic!!, color = colorResolved)
+            Text(text = noteAsStringEnharmonic, color = colorResolved)
         }
     }
 }

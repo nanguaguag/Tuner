@@ -272,7 +272,7 @@ fun StretchTuningEditorPreview() {
             )
         }
 
-        Surface() {
+        Surface {
             StretchTuningInfo(
                 stretchTuning,
                 modifier = Modifier.fillMaxSize()
