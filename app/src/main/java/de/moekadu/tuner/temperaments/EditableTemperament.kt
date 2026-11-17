@@ -104,7 +104,7 @@ fun EditableTemperament.hasErrors(): Boolean {
         {
             byteArrayOf()
             val ratio = noteLines[it]?.ratio?.toDouble()
-            if (ratio != null) ratioToCents(ratio.toDouble()) else noteLines[it]?.cent
+            if (ratio != null) ratioToCents(ratio) else noteLines[it]?.cent
         },
         null
     )
@@ -159,7 +159,7 @@ fun EditableTemperament.toTemperament3Custom(): Temperament3Custom? {
     } else {
         var usePredefined = true
         for (i in 0 until numberOfNotesPerOctave) {
-            if (!notesEqualCheck(predefinedNotes.notes[i], notes[i])) {
+            if (!predefinedNotes.notes[i].equalsIgnoreOctave(notes[i])) {
                 usePredefined = false
                 break
             }
@@ -176,46 +176,5 @@ fun EditableTemperament.toTemperament3Custom(): Temperament3Custom? {
         _noteNames = resolvedNotes?.toTypedArray()?.requireNoNulls(),
         stableId = Temperament3.NO_STABLE_ID
     )
-//    // construct the temperament
-//    return if (!ratios.contains(null)) {
-//        TemperamentWithNoteNames2(
-//            Temperament2(
-//                name = GetTextFromString(name),
-//                abbreviation = GetTextFromString(abbreviation),
-//                description = GetTextFromString(description),
-//                rationalNumbers = ratios.map { it!! }.toTypedArray(),
-//                stableId = Temperament2.NO_STABLE_ID
-//            ),
-//            noteNames = noteNames
-//        )
-//    } else {
-//        TemperamentWithNoteNames2(
-//            Temperament2(
-//                name = GetTextFromString(name),
-//                abbreviation = GetTextFromString(abbreviation),
-//                description = GetTextFromString(description),
-//                cents = cents.toDoubleArray(),
-//                stableId = Temperament2.NO_STABLE_ID
-//            ),
-//            noteNames = noteNames
-//        )
-//    }
 }
 
-// TODO: this should be be somehow be part of the MusicalNote class itself!
-private fun notesEqualCheck(note: MusicalNote?, other: MusicalNote?): Boolean {
-    return (note?.base == other?.base &&
-            note?.modifier == other?.modifier &&
-            note?.octaveOffset == other?.octaveOffset &&
-            note?.enharmonicBase == other?.enharmonicBase &&
-            note?.enharmonicModifier == other?.enharmonicModifier &&
-            note?.enharmonicOctaveOffset == other?.enharmonicOctaveOffset
-            )
-}
-
-//private fun detectReferenceNote(notes: List<MusicalNote?>): MusicalNote? {
-//    return notes.firstOrNull{
-//        (it?.base == BaseNote.A && it.modifier == NoteModifier.None) ||
-//                (it?.enharmonicBase == BaseNote.A && it.enharmonicModifier == NoteModifier.None)
-//    } ?: notes.firstOrNull { it != null }
-//}

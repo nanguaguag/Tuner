@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import de.moekadu.tuner.instruments.Instrument
 import de.moekadu.tuner.misc.DefaultValues
-import de.moekadu.tuner.misc.WaveWriter
 import de.moekadu.tuner.misc.writeWave
 import de.moekadu.tuner.musicalscale.MusicalScale2
 import de.moekadu.tuner.notedetection.FrequencyEvaluationResult
@@ -16,9 +15,7 @@ import de.moekadu.tuner.preferences.PreferenceResources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.getOrElse
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -26,7 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class Tuner2(
+class Tuner(
     private val pref: PreferenceResources,
     private var instrument: StateFlow<Instrument>,
     private var musicalScale: StateFlow<MusicalScale2>,
@@ -79,9 +76,8 @@ class Tuner2(
             configChangeSignalChannel.trySend(true)
         }
 
-        // TODO: delete windowing preference
 //        scope.launch {
-//            pref.windowing.collect { restartChannel.trySend(Command.ChangePreferences) }
+//            pref.windowing.collect  { configChangeSignalChannel.trySend(true) }
 //        }
         scope.launch(Dispatchers.IO) {
             pref.numMovingAverage.collect { configChangeSignalChannel.trySend(true) }

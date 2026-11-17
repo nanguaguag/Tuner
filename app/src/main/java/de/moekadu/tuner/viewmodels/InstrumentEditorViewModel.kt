@@ -30,7 +30,7 @@ import de.moekadu.tuner.instruments.instrumentChromatic
 import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner2
+import de.moekadu.tuner.tuner.Tuner
 import de.moekadu.tuner.ui.instruments.StringWithInfo
 import de.moekadu.tuner.ui.instruments.StringsState
 import de.moekadu.tuner.ui.notes.NoteDetectorState
@@ -130,7 +130,7 @@ class InstrumentEditorViewModel @AssistedInject constructor(
     }
 
     private val instrumentChromaticFlow = MutableStateFlow(instrumentChromatic)
-    private val tuner = Tuner2(
+    private val tuner = Tuner(
         pref,
         instrumentChromaticFlow,
         musicalScale,

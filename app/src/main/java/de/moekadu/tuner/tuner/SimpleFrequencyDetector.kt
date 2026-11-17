@@ -8,7 +8,6 @@ import de.moekadu.tuner.preferences.PreferenceResources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -22,7 +21,7 @@ import kotlinx.coroutines.withContext
  *   becomes available.
  * @param pref Preferences from which we take the detection parameters.
  */
-class SimpleFrequencyDetector2(
+class SimpleFrequencyDetector(
     private val scope: CoroutineScope,
     private val onFrequencyAvailable: (frequency: Float) -> Unit,
     private val pref: PreferenceResources
@@ -38,22 +37,29 @@ class SimpleFrequencyDetector2(
     init {
         scope.launch(Dispatchers.IO) {
             for (s in startStopChannel) {
-                job?.cancelAndJoin()
+                job?.cancel()
+                // also stop here to abort blocking calls in the job-coroutine
+                pitchFinder.stop()
+                job?.join()
+                //job?.cancelAndJoin()
                 job = null
                 val s2 = startStopChannel.tryReceive().getOrNull()
-                if (s2 == true || (s2 == null && s))
+                if (s2 == true || (s2 == null && s)) {
                     job = scope.launch { run() }
+                }
             }
         }
     }
 
     /** Start frequency detection. */
     fun connect() {
+//        Log.v("Tuner", "SimpleFrequencyDetector2: connect")
         startStopChannel.trySend(true)
     }
 
     /** Pause frequency detection. */
     fun disconnect() {
+//        Log.v("Tuner", "SimpleFrequencyDetector2: disconnect")
         startStopChannel.trySend(false)
     }
 
@@ -88,9 +94,11 @@ class SimpleFrequencyDetector2(
         )
 
         val result = PitchFinderResult(chunkSize = 0)
+        pitchFinder.start()
 
         while (isActive) {
             val success = pitchFinder.obtainResultSimple(result)
+
             if (success) {
                 val freqEvalResult = freqEvaluator.evaluate(result)
                 withContext(Dispatchers.Main) {

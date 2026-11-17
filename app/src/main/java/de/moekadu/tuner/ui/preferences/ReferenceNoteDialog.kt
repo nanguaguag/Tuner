@@ -19,6 +19,7 @@
 package de.moekadu.tuner.ui.preferences
 
 import android.Manifest
+import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,7 +89,7 @@ private fun DecimalFormat.toFloatOrNull(string: String): Float? {
     }
 }
 
-/** Interface for frequency detector as used by the RereferenceNoteDialog. */
+/** Interface for frequency detector as used by the ReferenceNoteDialog. */
 interface ReferenceNoteDialogFrequencyDetector {
     /** The currently detected frequency or 0f if no frequency is detected yet. */
     val detectedFrequency: FloatState

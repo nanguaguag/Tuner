@@ -82,7 +82,7 @@ data class MusicalNote(val base: BaseNote, val modifier: NoteModifier, val octav
     }
 
     /** Check if two notes match.
-     * "Match" means that we find at least one matching pair between for the note ore the enharmonics.
+     * "Match" means that we find at least one matching pair between for the note or the enharmonics.
      * @param other Other musical for the check
      * @param ignoreOctave If true, it is not required that the octaves are equal.
      * @return True, if the note match else false.
@@ -113,11 +113,14 @@ data class MusicalNote(val base: BaseNote, val modifier: NoteModifier, val octav
      * @return True if notes are the same (ignoring the octave but not octave offset).
      */
     fun equalsIgnoreOctave(other: MusicalNote?): Boolean {
-        return other != null && (base == other.base && modifier == other.modifier
-                && octaveOffset == other.octaveOffset
-                && enharmonicBase == other.enharmonicBase
-                && enharmonicModifier == other.enharmonicModifier
-                && enharmonicOctaveOffset == other.enharmonicOctaveOffset)
+        return other != null && (
+                base == other.base &&
+                        modifier == other.modifier &&
+                        octaveOffset == other.octaveOffset &&
+                        enharmonicBase == other.enharmonicBase &&
+                        enharmonicModifier == other.enharmonicModifier &&
+                        enharmonicOctaveOffset == other.enharmonicOctaveOffset
+                )
     }
     companion object {
         /** Parse a string (which normally is created with "asString" and return the resulting note. */

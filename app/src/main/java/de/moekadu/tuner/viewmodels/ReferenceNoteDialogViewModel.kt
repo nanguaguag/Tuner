@@ -25,7 +25,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.moekadu.tuner.hilt.ApplicationScope
 import de.moekadu.tuner.preferences.PreferenceResources
-import de.moekadu.tuner.tuner.SimpleFrequencyDetector2
+import de.moekadu.tuner.tuner.SimpleFrequencyDetector
 import de.moekadu.tuner.ui.preferences.ReferenceNoteDialogFrequencyDetector
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Inject
@@ -48,7 +48,7 @@ class ReferenceNoteDialogViewModel @Inject constructor (
     override val detectedFrequency: FloatState get() = _detectedFrequency
 
     /** The frequency detector. */
-    private val frequencyDetector = SimpleFrequencyDetector2(
+    private val frequencyDetector = SimpleFrequencyDetector(
         viewModelScope,
         onFrequencyAvailable = {
             if (it > 0f)

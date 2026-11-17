@@ -32,7 +32,7 @@ import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.musicalscale.MusicalScale2
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner2
+import de.moekadu.tuner.tuner.Tuner
 import de.moekadu.tuner.ui.instruments.StringWithInfo
 import de.moekadu.tuner.ui.instruments.StringsState
 import de.moekadu.tuner.ui.notes.NotePrintOptions2
@@ -101,7 +101,7 @@ class InstrumentTunerViewModel @Inject constructor (
         resetTuningState(null)
     }
 
-    private val tuner = Tuner2(
+    private val tuner = Tuner(
         pref,
         instruments.currentInstrument,
         musicalScale,

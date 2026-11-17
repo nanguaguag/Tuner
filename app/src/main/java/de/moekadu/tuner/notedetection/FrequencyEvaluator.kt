@@ -36,7 +36,7 @@ data class FrequencyEvaluationResult(
     val smoothedFrequency: Float,
     val target: TuningTarget?,
     val timeSinceThereIsNoFrequencyDetectionResult: Float,
-    val framePosition: Int
+    val framePosition: Long
 )
 
 /** Postprocess frequency and find suitable target note.
@@ -127,7 +127,7 @@ class FrequencyEvaluator(
             smoothedFrequency,
             newTarget,
             (frequencyDetectionTimeStep - timeStepOfLastSuccessfulFrequencyDetection) * dt,
-            frequencyDetectionTimeStep.toInt() // TODO: change this to Long
+            frequencyDetectionTimeStep
         )
     }
     private fun transformEnergyToLevelFrom0To100(energy: Float): Float {

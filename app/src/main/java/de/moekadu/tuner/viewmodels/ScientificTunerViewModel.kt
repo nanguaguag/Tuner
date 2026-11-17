@@ -35,7 +35,7 @@ import de.moekadu.tuner.preferences.PreferenceResources
 import de.moekadu.tuner.notenames.MusicalNote
 import de.moekadu.tuner.musicalscale.MusicalScale2
 import de.moekadu.tuner.temperaments.TemperamentResources
-import de.moekadu.tuner.tuner.Tuner2
+import de.moekadu.tuner.tuner.Tuner
 import de.moekadu.tuner.ui.notes.NotePrintOptions2
 import de.moekadu.tuner.ui.plot.GestureBasedViewPort
 import de.moekadu.tuner.ui.plot.LineCoordinates
@@ -82,7 +82,7 @@ class ScientificTunerViewModel @Inject constructor (
             by mutableStateOf(musicalScale.value.referenceNote)
 
     private val instrumentChromaticFlow = MutableStateFlow(instrumentChromatic)
-    private val tuner = Tuner2(
+    private val tuner = Tuner(
         pref,
         instrumentChromaticFlow,
         musicalScale,
@@ -159,13 +159,16 @@ class ScientificTunerViewModel @Inject constructor (
     override val waveWriterDuration: StateFlow<Int> get() = pref.waveWriterDurationInSeconds
 
     override fun startTuner() {
+//        Log.v("Tuner", "ScientificTunerViewModel: startTuner")
         tuner.connect()
     }
     override fun stopTuner() {
+//        Log.v("Tuner", "ScientificTunerViewModel: stopTuner")
         tuner.disconnect()
     }
 
     override fun onCleared() {
+//        Log.v("Tuner", "ScientificTunerViewModel: onCleared")
         tuner.finalize()
     }
 
