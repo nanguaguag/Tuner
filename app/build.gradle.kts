@@ -15,8 +15,8 @@ android {
         applicationId = "de.moekadu.tuner"
         minSdk = 24
         targetSdk = 37
-        versionCode = 51
-        versionName = "9.2.0"
+        versionCode = 52
+        versionName = "10.0.0"
         testInstrumentationRunner =  "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
