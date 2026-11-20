@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
+#include <stop_token>
 #include <thread>
 
 namespace {
@@ -82,6 +83,7 @@ TEST(ChunkGenerator, Simple) {
   std::size_t drop_counter = 0;
   std::size_t num_checks_nonblocking = 0;
   std::size_t num_checks_blocking = 0;
+  std::stop_token stoken;
 
   auto details = chunks_noblock.obtain_available(obtain, num_drop);
   EXPECT_EQ(details.sample_rate, sample_rate);
@@ -95,7 +97,7 @@ TEST(ChunkGenerator, Simple) {
 
     // check blocking obtain, but only if we can really fill the buffer.
     if (details.chunk_size == obtain.size()) {
-      auto details2 = chunks_block.obtain_blocking(obtain, num_drop);
+      auto details2 = chunks_block.obtain_blocking(obtain, num_drop, stoken);
       EXPECT_EQ(details2.sample_rate, sample_rate);
       for (std::size_t i = 0; i < details2.chunk_size; ++i) {
         ++num_checks_blocking;
@@ -134,6 +136,7 @@ TEST(ChunkGenerator, Push) {
   std::size_t push_counter = num_data;
   std::size_t num_checks_nonblocking = 0;
   std::size_t num_checks_blocking = 0;
+  std::stop_token stoken;
 
   auto details = chunks_noblock.obtain_available(obtain, num_drop);
   std::size_t num_drop_actual = std::min(details.chunk_size, num_drop);
@@ -147,7 +150,7 @@ TEST(ChunkGenerator, Push) {
 
     // check blocking obtain, but only if we can really fill the buffer.
     if (details.chunk_size == obtain.size()) {
-      auto details2 = chunks_block.obtain_blocking(obtain, num_drop);
+      auto details2 = chunks_block.obtain_blocking(obtain, num_drop, stoken);
       EXPECT_EQ(details2.sample_rate, sample_rate);
 
       for (std::size_t i = 0; i < details2.chunk_size; ++i) {
@@ -185,9 +188,9 @@ TEST(ChunkGenerator, Blocking) {
   pitchfinder::ChunkGenerator chunks(10);
   std::int32_t sample_rate = 543;
 
-  std::jthread j1([&] {
+  std::jthread j1([&](std::stop_token stoken) {
     std::vector<float> obtain(5);
-    auto details = chunks.obtain_blocking(obtain, obtain.size());
+    auto details = chunks.obtain_blocking(obtain, obtain.size(), stoken);
     EXPECT_EQ(details.sample_rate, sample_rate);
     for (std::size_t i = 0; i < obtain.size(); ++i) {
       EXPECT_EQ(static_cast<std::size_t>(std::round(obtain[i])), i);
@@ -196,10 +199,10 @@ TEST(ChunkGenerator, Blocking) {
 
   // thread 2 obtains a bit after thread 1, so that we can check the second
   // half of the values
-  std::jthread j2([&] {
+  std::jthread j2([&](std::stop_token stoken) {
     std::vector<float> obtain(5);
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    auto details = chunks.obtain_blocking(obtain, obtain.size());
+    auto details = chunks.obtain_blocking(obtain, obtain.size(), stoken);
     EXPECT_EQ(details.sample_rate, sample_rate);
     for (std::size_t i = 0; i < obtain.size(); ++i) {
       EXPECT_EQ(static_cast<std::size_t>(std::round(obtain[i])), i + 5);
@@ -219,17 +222,16 @@ TEST(ChunkGenerator, AbortBlocking1) {
   pitchfinder::ChunkGenerator chunks(10);
   const std::int32_t sample_rate = 32;
 
-  std::jthread j1([&] {
+  std::jthread j1([&](std::stop_token stoken) {
     std::vector<float> obtain(5);
     // sleep here, such that abort comes first
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    auto details = chunks.obtain_blocking(obtain, obtain.size());
+    auto details = chunks.obtain_blocking(obtain, obtain.size(), stoken);
     // we never add data, so this cannot succeed
     EXPECT_EQ(details.chunk_size, 0);
   });
 
-  chunks.abort_blocking_obtain();
-
+  j1.request_stop();
   j1.join();
 }
 
@@ -237,17 +239,17 @@ TEST(ChunkGenerator, AbortBlocking2) {
   pitchfinder::ChunkGenerator chunks(10);
   const std::int32_t sample_rate = 32;
 
-  std::jthread j1([&] {
+  std::jthread j1([&](std::stop_token stoken) {
     std::vector<float> obtain(5);
-    auto details = chunks.obtain_blocking(obtain, obtain.size());
+    auto details = chunks.obtain_blocking(obtain, obtain.size(), stoken);
     // we never add data, so this cannot succeed
     EXPECT_EQ(details.chunk_size, 0);
   });
 
   // sleep here, such that obtain_blocking comes first
   std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  chunks.abort_blocking_obtain();
 
+  j1.request_stop();
   j1.join();
 }
 
@@ -289,22 +291,21 @@ TEST(ChunkGenerator, Multithreaded2) {
       }
       i.push(data_s.first(num_push), 48000);
     }
-    stop = true;
-    i.abort_blocking_obtain();
   });
 
-  std::jthread t2([&] {
+  std::jthread t2([&](std::stop_token stoken) {
     std::vector<float> data(43);
     std::vector<float> data2(700);
-    while (!stop) {
+    while (!stoken.stop_requested()) {
       auto d2 = i.obtain_last(data2, /*include_soft_deleted=*/true);
       for (std::size_t j = 0; j < d2.chunk_size; ++j) {
         EXPECT_EQ(data2[j], static_cast<float>(d2.index_begin + j));
       }
-      auto d = i.obtain_blocking(data, /*drop=*/data.size());
+      auto d = i.obtain_blocking(data, /*drop=*/data.size(), stoken);
       for (std::size_t j = 0; j < d.chunk_size; ++j) {
         EXPECT_EQ(data[j], static_cast<float>(d.index_begin + j));
       }
     }
   });
+  t1.join();
 }

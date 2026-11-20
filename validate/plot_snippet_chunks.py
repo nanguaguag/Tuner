@@ -267,13 +267,15 @@ def plot_snippet_chunks(snippet, overlap, factories, texfilename):
                 plots.append([])
             plot_row = plots[ichunk]
 
+            target_frequency = snippet.frequency if snippet.frequency > 0 else detection_result.frequency
+            
             ####################################################################
             # Plot time
             ####################################################################
             if len(plot_row) == 0:
                 plot_row.append(
                     prepare_time_plot(
-                        target_frequency=snippet.frequency,
+                        target_frequency=target_frequency,
                         chunk_size=len(chunk),
                         dt=dt,
                         mark_color=mark_color,
@@ -310,7 +312,7 @@ def plot_snippet_chunks(snippet, overlap, factories, texfilename):
             # Plot spectrum
             ####################################################################
             if len(plot_row) < 2:
-                fmax = min(df * len(spec), 20 * snippet.frequency)
+                fmax = min(df * len(spec), 20 * target_frequency)
             
             limit_index = int(numpy.ceil(fmax / df))
             spec_sqr = numpy.abs(spec[:limit_index])**2
@@ -322,7 +324,7 @@ def plot_snippet_chunks(snippet, overlap, factories, texfilename):
             if len(plot_row) < 2:
                 plot_row.append(
                     prepare_spectrum_plot(
-                        target_frequency = snippet.frequency,
+                        target_frequency = target_frequency,
                         fmax = fmax,
                         spl_min = numpy.min(spl) - spl_max,
                         spl_max = 0,
@@ -353,7 +355,7 @@ def plot_snippet_chunks(snippet, overlap, factories, texfilename):
             if len(plot_row) < 3:
                 plot_row.append(
                     prepare_autocorrelation_plot(
-                        target_frequency = snippet.frequency,
+                        target_frequency = target_frequency,
                         dtmax = dtmax,
                         mark_color = mark_color
                     )

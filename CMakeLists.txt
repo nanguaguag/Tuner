@@ -26,7 +26,9 @@ option(PITCHFINDER_WITH_OBOE "Compile with oboe backend" OFF)
 # might help for reproducible builds
 add_link_options("LINKER:--build-id=none")
 #add_compile_options("-no-canonical-prefixes") # seems to be added anyway
-add_compile_options("-Wa,-fdebug-compilation-dir=.")
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options("-Wa,-fdebug-compilation-dir=.")
+endif()
 add_compile_options("-Werror=date-time")
 # the following could also be used, but the other options should be enough
 #add_compile_options("-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
