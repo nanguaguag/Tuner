@@ -1,6 +1,7 @@
 import pitchfinder
 import numpy
 import os
+import argparse
 
 class Snippet:
     """Class organizing sample data coming from a wave file."""
@@ -105,16 +106,22 @@ class Snippet:
         ax.plot(numpy.arange(self.start_index, self.end_index, 1), self.data[self.start_index:self.end_index], "b")
         ax.plot(numpy.arange(self.end_index, len(self.data), 1), self.data[self.end_index:], "r")
         fig.suptitle(self.filename)
-        plt.show()
+        plt.show(block=False)
+        input("Enter to continue")
 
 if __name__ == "__main__":
     
     #for s in snippets:
     #    print(s)
     #    s.show()
+    p = argparse.ArgumentParser("Plot snippet")
+    p.add_argument('filename')
+    args = p.parse_args()
 
+    s = Snippet(args.filename)
+    s.show()
 
-    snippets[17].show()
+    #snippets[17].show()
     #plot_many_snippets()
 
     #print(f"Length of snippet: {len(snippet)}")

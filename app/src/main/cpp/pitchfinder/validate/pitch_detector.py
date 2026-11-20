@@ -26,7 +26,7 @@ class PitchDetector:
     def chunk_size(self) -> int:
         return self._chunk_size
 
-    def detect(self, samples, samples_start_index, previous: Optional[pitchfinder.PitchFinderResult]) -> pitchfinder.PitchFinderResult:
+    def detect(self, samples, samples_start_index, previous: pitchfinder.PitchFinderResult | None) -> pitchfinder.PitchFinderResult:
         if self.variant == "autocorrelation":
             r = self.pitch_finder.detect_autocorrelation_based(
                 samples,
@@ -43,7 +43,7 @@ class PitchDetector:
             raise RuntimeError(f"Invalid pitch detector variant: \"{self.variant}\", available variants are \"autocorrelation\" or \"autocorrelation and spectrum\".")
         return r
 
-    def create_harmonic_finder(self, result: pitchfinder.PitchFinder, previous: Optional[pitchfinder.PitchFinder]) -> Optional[pitchfinder.HarmonicFinder]:
+    def create_harmonic_finder(self, result: pitchfinder.PitchFinder, previous: pitchfinder.PitchFinder | None) -> pitchfinder.HarmonicFinder | None:
         if self.variant == "autocorrelation":
             return None
         elif self.variant == "autocorrelation and spectrum":

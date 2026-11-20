@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <mutex>
 #include <span>
+#include <stop_token>
 
 namespace pitchfinder {
 
@@ -61,21 +62,22 @@ public:
   /** Obtain data, while waiting for data if not enough is available..
    * This obtains data from the buffer. If not enough data is available, this it
    * blocks the thread and waits until enough data is available. In order to
-   * stop waiting `abort_blocking_obtain()`, can be called (from another
-   * thread).
+   * stop waiting the stop token is used.
    * @param data Array, which will be filled with the first available buffer
-   * data. This array will either be completely filled or not at all when
-   * `abort_blocking_obtain()` has been called.
+   *   data. This array will either be completely filled or not at all when
+   *   the stop token fired.
    * @param drop After copying values to the data, the given number of data
-   * points will be dropped from the chunk generator, such that in the next call
-   * of `obtain_...(...)`, the first sample will be `num_drop` behind the first
-   * returned sample during this call. Note that if `abort_obtain(...)` is
-   * called, no data will be dropped.
-   * @return Chunk details. Number of samples will always be data.size(), with
-   *   the exception, that `abort_obtain(...)` was called while waiting for
-   *   data.
+   *   points will be dropped from the chunk generator, such that in the next
+   *   call of `obtain_...(...)`, the first sample will be `num_drop` behind the
+   *   first returned sample during this call. Note that if `abort_obtain(...)`
+   *   is called, no data will be dropped.
+   * @param stoken Stop token to abort the obtain.
+   * @return Chunk details. Number of samples will always be data.size(), as
+   *   long as the call was not aborted via the stop token (then nothing will be
+   *   returned).
    */
-  ChunkDetails obtain_blocking(std::span<float> data, std::size_t drop);
+  ChunkDetails obtain_blocking(std::span<float> data, std::size_t drop,
+                               const std::stop_token &stoken);
 
   /** Obtain data, but don't block.
    * @param data Array where the data will be stored. This will either be filled
@@ -97,14 +99,6 @@ public:
    * @return Chunk details.
    */
   ChunkDetails obtain_last(std::span<float> data, bool include_soft_deleted);
-
-  /** Abort waiting for data from obtain.
-   * Obviously, this must be called from another thread than obtain.
-   * Note that if no blocking obtain is pending, the next blocking obtain will
-   * be aborted directly. This is needed, since otherwise we can unfortunate
-   * race conditions when `obtain_blocking(...)` and
-   * `abort_blocking_obtain(...)` are called at the same time. */
-  void abort_blocking_obtain();
 
   /** Absolute index of next obtain chunk.
    * This is the absolute index of the first sample which will be stored in the
@@ -132,12 +126,7 @@ private:
    * This notifies obtain_blocking(), when new data has been pushed into the
    * chunk generator.
    */
-  std::condition_variable cv;
-
-  /** Message variable, telling to abort a blocking obtain.
-   * Access only when owning the `buffer_mutex`.
-   */
-  bool _abort_obtain{false};
+  std::condition_variable_any cv;
 
   /** Buffer where the data is stored.
    * Access only when owning the `buffer_mutex`.

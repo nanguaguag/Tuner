@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <mutex>
+#include <stop_token>
 
 namespace pitchfinder {
 
@@ -16,7 +17,7 @@ ChunkGenerator::ChunkGenerator(std::span<const float> data,
   push(data, sample_rate);
 }
 
-ChunkGenerator::~ChunkGenerator() { abort_blocking_obtain(); }
+ChunkGenerator::~ChunkGenerator() {}
 
 void ChunkGenerator::resize(const std::size_t capacity) {
   std::lock_guard lk2(push_mutex);
@@ -77,23 +78,23 @@ void ChunkGenerator::push(std::span<const float> data,
 }
 
 ChunkGenerator::ChunkDetails
-ChunkGenerator::obtain_blocking(std::span<float> data, const std::size_t drop) {
+ChunkGenerator::obtain_blocking(std::span<float> data, const std::size_t drop,
+                                const std::stop_token &stoken) {
   if (data.size() > buffer.capacity()) {
     throw std::runtime_error("ChunkGenerator: Data to be obtained must not be "
                              "larger than the buffer capacity.");
   }
   std::unique_lock lock(buffer_mutex);
-  cv.wait(lock, [this, data] {
-    return buffer.size() >= data.size() || _abort_obtain;
-  });
+  auto success = cv.wait(lock, stoken,
+                         [this, data] { return buffer.size() >= data.size(); });
 
   const auto index_begin = buffer.index_begin();
   std::size_t num_data{0};
-  if (!_abort_obtain) {
+  if (success) {
     num_data = buffer.obtain_first(data);
     buffer.drop(drop);
   }
-  _abort_obtain = false;
+
   return ChunkDetails{index_begin, num_data, _sample_rate};
 }
 
@@ -172,13 +173,6 @@ ChunkGenerator::obtain_last(std::span<float> data,
     index_end = buffer.index_end();
 
   return {index_end - num_return, num_return, _sample_rate};
-}
-
-void ChunkGenerator::abort_blocking_obtain() {
-  std::unique_lock lock(buffer_mutex);
-  _abort_obtain = true;
-  lock.unlock();
-  cv.notify_all();
 }
 
 std::size_t ChunkGenerator::next_absolute_obtain_index() const {

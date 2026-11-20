@@ -9,6 +9,7 @@
 #include <oboe/AudioStreamBuilder.h>
 #include <oboe/Definitions.h>
 
+#include <stop_token>
 #include <thread>
 
 namespace pitchfinder {
@@ -19,7 +20,6 @@ bool OboeSource::start() {
 
   //  LOGV("Starting oboe source");
   std::lock_guard lk(config_mutex);
-  stop_thread_flag = false;
 
   stream = create_stream();
   if (!stream) {
@@ -48,7 +48,7 @@ bool OboeSource::start() {
   }
 
   // LOGV("Starting oboe source: creating thread");
-  pitch_finder_thread = std::jthread([this]() {
+  pitch_finder_thread = std::jthread([this](std::stop_token stoken) {
     PitchFinder pitch_finder;
     PitchFinderParas pitch_finder_paras_local;
 
@@ -56,18 +56,11 @@ bool OboeSource::start() {
     std::vector<float> samples;
     std::size_t drop;
 
-    bool stop_flag = stop_thread_flag;
-    {
-      std::lock_guard lk(config_mutex);
-      stop_flag = stop_thread_flag;
-    }
-
     ResultQueue::ResultPtr pitch = result_queue.create();
     ResultQueue::ResultPtr pitch_previous;
 
-    while (!stop_flag) {
+    while (!stoken.stop_requested()) {
       bool recreate_pitch_finder = false;
-
       {
         std::lock_guard lk(config_mutex);
         if (pitch_finder_paras_local.change_id !=
@@ -89,12 +82,16 @@ bool OboeSource::start() {
         samples.resize(pitch_finder_paras_local.chunk_size);
       }
 
-      const auto details = chunk_generator.obtain_blocking(samples, drop);
+      const auto details =
+          chunk_generator.obtain_blocking(samples, drop, stoken);
 
       if (details.chunk_size > 0) {
         recreate_pitch_finder =
             recreate_pitch_finder || sample_rate != details.sample_rate;
         sample_rate = details.sample_rate;
+      } else {
+        // chunk size is only 0 if the stop token fired
+        break;
       }
 
       if (recreate_pitch_finder) {
@@ -127,32 +124,24 @@ bool OboeSource::start() {
       if (pitch->frequency() > 0) {
         result_queue.push(pitch);
       }
-
-      {
-        std::lock_guard lk(config_mutex);
-        stop_flag = stop_thread_flag;
-      }
     }
   });
+  pitch_finder_thread_stop_token = pitch_finder_thread.get_stop_token();
 
-  _is_started = true;
   return true;
 }
 
 void OboeSource::stop() {
-
   std::unique_lock lk(config_mutex);
   // LOGV("Stopping oboe source");
-  stop_thread_flag = true;
-  _is_started = false;
   if (stream) {
     stream->close();
     stream.reset();
   }
+  pitch_finder_thread.request_stop();
 
   // the following calls are thread safe, so we can release the lock already
   lk.unlock();
-  chunk_generator.abort_blocking_obtain();
   result_queue.abort_pop();
   result_queue.clear();
 }
@@ -220,7 +209,9 @@ ResultQueue::ResultPtr OboeSource::obtain_result_blocking() {
   bool is_running;
   {
     std::lock_guard lk(config_mutex);
-    is_running = _is_started;
+    const auto stopped = !pitch_finder_thread_stop_token.stop_possible() ||
+                         pitch_finder_thread_stop_token.stop_requested();
+    is_running = !stopped;
   }
 
   return is_running ? result_queue.pop() : ResultQueue::ResultPtr();

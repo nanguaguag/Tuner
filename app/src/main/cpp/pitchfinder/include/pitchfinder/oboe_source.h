@@ -11,6 +11,7 @@
 
 #include <memory>
 #include <mutex>
+#include <stop_token>
 #include <thread>
 
 namespace pitchfinder {
@@ -117,17 +118,15 @@ private:
   /** This mutex protects basically all class members. */
   std::mutex config_mutex;
 
-  /** Message flag which signals to stop the pitch_finder_thread.
-   * Access must be protected under config_mutex.
-   */
-  bool stop_thread_flag{false};
-
   /** Flag which tells if the pitchfinder was started.
    * Access must be protected under config_mutex.
    */
   bool _is_started{false};
 
   std::jthread pitch_finder_thread;
+
+  std::stop_token pitch_finder_thread_stop_token;
+
   /** Pitch finder parameters.
    * Access must be protected under config_mutex.
    */

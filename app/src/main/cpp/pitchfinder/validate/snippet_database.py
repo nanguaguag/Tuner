@@ -1,5 +1,7 @@
 from snippet import Snippet
 
+import argparse
+
 folder = "../../PitchDetection/samples/"
 snippets = [
     Snippet(folder + "bass-b0_f31Hz_n01.wav", 35000, 80000), #0
@@ -39,6 +41,15 @@ snippets = [
     Snippet(folder + "spanish-guitar-a2_f110Hz_n01.wav", 118300), #34
     Snippet(folder + "spanish-guitar-e4_f330Hz_n01.wav", 155000), #35
     Snippet(folder + "spanish-guitar-d3_f147Hz_n01.wav", 61000, 142000), #36
+    Snippet(folder + "violin-a4_f440Hz_n01.wav", 4000, 150000), # 37
+    Snippet(folder + "violin-d4_f293Hz_n01.wav", 30000, 180000), # 38
+    Snippet(folder + "violin-e5_f659Hz_n01.wav", 75000, 143000), # 39
+    Snippet(folder + "violin-g3_f195Hz_n01.wav", 55000, 178000), # 40
+    Snippet(folder + "ukulele-a4_f440Hz_n01.wav", 58000, 120000), # 41
+    Snippet(folder + "ukulele-c4_f262Hz_n01.wav", 16000, 130000), # 42
+    Snippet(folder + "ukulele-e4_f330Hz_n01.wav", 35000, 130000), # 42
+    Snippet(folder + "ukulele-g4_f392Hz_n01.wav", 26000, 90000), # 43
+    Snippet(folder + "tuning-fork-a4_f440Hz_n01.wav", 0, 130000), # 44
 ]
 
 def plot_many_snippets():
@@ -46,7 +57,7 @@ def plot_many_snippets():
     import numpy
 
     #snippets_to_plot = [20, 26, 29, 30, 0]
-    snippets_to_plot = [1]
+    snippets_to_plot = [38]
 
     fig = plt.figure()
     ax = fig.add_subplot(111)
@@ -62,5 +73,13 @@ def plot_many_snippets():
     ax.legend()
     plt.show()
 
+def plot_single_snippet(index):
+    snippet = snippets[index]
+    snippet.show()
+    
 if __name__ == "__main__":
-    plot_many_snippets()
+    p = argparse.ArgumentParser("Plot snippet")
+    p.add_argument('index', type=int)
+    args = p.parse_args()
+    plot_single_snippet(args.index)
+    # plot_many_snippets()

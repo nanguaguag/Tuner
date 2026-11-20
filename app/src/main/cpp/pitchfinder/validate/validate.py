@@ -8,7 +8,6 @@ import snippet_database
 import snippet
 
 import sys
-import numpy
     
 def create_pitch_detector(
         sample_rate,
