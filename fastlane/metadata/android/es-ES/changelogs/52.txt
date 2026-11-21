@@ -1,0 +1,2 @@
+v10.0.0:
+- Detección de tono renovada.
