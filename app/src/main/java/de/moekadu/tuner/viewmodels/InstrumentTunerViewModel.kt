@@ -18,6 +18,7 @@
 */
 package de.moekadu.tuner.viewmodels
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -156,6 +157,7 @@ class InstrumentTunerViewModel @Inject constructor (
     }
 
     override fun onCleared() {
+//        Log.v("Tuner", "InstrumentTunerViewModel: onCleared")
         tuner.finalize()
     }
 

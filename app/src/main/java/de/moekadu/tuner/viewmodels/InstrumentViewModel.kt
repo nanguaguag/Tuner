@@ -20,6 +20,7 @@ package de.moekadu.tuner.viewmodels
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.moekadu.tuner.R
@@ -72,4 +73,8 @@ class InstrumentViewModel @Inject constructor(
             }
         }
     }
+
+//    override fun onCleared() {
+//        Log.v("Tuner", "InstrumentViewModel: onCleared")
+//    }
 }

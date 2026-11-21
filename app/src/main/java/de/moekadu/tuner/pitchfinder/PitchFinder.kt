@@ -82,12 +82,12 @@ class PitchFinder {
         return getSamples(cppObject, samples)
     }
 
-    fun start(): Boolean {
-        return start(cppObject)
+    fun start() {
+        start(cppObject)
     }
 
     fun stop() {
-        return stop(cppObject)
+        stop(cppObject)
     }
 
     fun finalize() {
@@ -121,7 +121,7 @@ class PitchFinder {
         harmonicCheckRangeMax: Int
     )
 
-    private external fun start(cppObject: Long): Boolean
+    private external fun start(cppObject: Long)
     private external fun stop(cppObject: Long)
 
     private external fun obtainResult(cppObject: Long,
