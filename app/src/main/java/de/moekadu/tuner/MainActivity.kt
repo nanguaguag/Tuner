@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -176,6 +177,12 @@ class MainActivity : AppCompatActivity() {// ComponentActivity() {
                     }
                 }
 
+                // manual view model store provides, which is used for handling the
+                // view models of scientific and instrument tuner. we need this to
+                // allow swapping between two view models inside the same navigation
+                // target.
+                val viewModelStoreProvider = rememberViewModelStoreProvider()
+
                 NavHost(
                     modifier = Modifier.fillMaxSize(),
                     navController = controller,
@@ -198,7 +205,8 @@ class MainActivity : AppCompatActivity() {// ComponentActivity() {
                             loadStretchTunings(
                                 stretchTuningsList, temperaments, this@MainActivity
                             )
-                        }
+                        },
+                        rootViewModelProvider = viewModelStoreProvider
                     )
                     preferenceGraph(
                         controller = controller,

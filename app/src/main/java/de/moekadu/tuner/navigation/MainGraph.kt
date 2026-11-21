@@ -19,13 +19,11 @@
 package de.moekadu.tuner.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -57,6 +55,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.ViewModelStoreProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import de.moekadu.tuner.misc.GetTextFromString
 import de.moekadu.tuner.stretchtuning.StretchTuning
 import de.moekadu.tuner.ui.screens.StretchTuningOverview
@@ -87,52 +88,69 @@ fun NavGraphBuilder.mainGraph(
     temperamentResources: TemperamentResources,
     onLoadInstruments: (List<Instrument>) -> Unit,
     onLoadTemperaments: (List<EditableTemperament>) -> Unit,
-    onLoadStretchTunings: (List<StretchTuning>) -> Unit
+    onLoadStretchTunings: (List<StretchTuning>) -> Unit,
+    rootViewModelProvider: ViewModelStoreProvider
 ) {
     composable<TunerRoute> {
         val isScientificTuner by preferences.scientificMode.collectAsStateWithLifecycle()
+
+        val storeOwner = rememberViewModelStoreOwner(provider=rootViewModelProvider, key=isScientificTuner)
 //        Log.v("Tuner", "MainGraph : isScientificTuner = $isScientificTuner")
+        // make sure that only one view model is active, scientific or instrument
+        // for that we always clear the other...
+        LaunchedEffect(isScientificTuner) {
+            // Log.v("Tuner", "MainGraph : clearing scientific=$isScientificTuner")
+            rootViewModelProvider.clearKey(!isScientificTuner)
+        }
         if (isScientificTuner) {
-            val viewModel: ScientificTunerViewModel = hiltViewModel()
-            ScientificTuner(
-                data = viewModel,
-                canNavigateUp = false,
-                onNavigateUpClicked = onNavigateUpClicked,
-                onPreferenceButtonClicked = { controller.navigate(PreferencesGraphRoute) },
-                onSharpFlatClicked = { preferences.switchEnharmonicPreference() },
-                onReferenceNoteClicked = {
-                    controller.navigate(
-                        // provided by musicalScalePropertiesGraph
-                        ReferenceFrequencyDialogRoute(
-                            temperamentResources.musicalScale.value, null
+            // control view model more closely to allow clearing it, when the instrument tuner
+            // is active.
+            CompositionLocalProvider(LocalViewModelStoreOwner provides storeOwner) {
+                val viewModel: ScientificTunerViewModel = hiltViewModel()
+                ScientificTuner(
+                    data = viewModel,
+                    canNavigateUp = false,
+                    onNavigateUpClicked = onNavigateUpClicked,
+                    onPreferenceButtonClicked = { controller.navigate(PreferencesGraphRoute) },
+                    onSharpFlatClicked = { preferences.switchEnharmonicPreference() },
+                    onReferenceNoteClicked = {
+                        controller.navigate(
+                            // provided by musicalScalePropertiesGraph
+                            ReferenceFrequencyDialogRoute(
+                                temperamentResources.musicalScale.value, null
+                            )
                         )
-                    )
-                },
-                onTemperamentClicked = { controller.navigate(TemperamentDialogRoute) },
-                onStretchTuningClicked = { controller.navigate(StretchTuningOverviewRoute)}
-            )
+                    },
+                    onTemperamentClicked = { controller.navigate(TemperamentDialogRoute) },
+                    onStretchTuningClicked = { controller.navigate(StretchTuningOverviewRoute) }
+                )
+            }
         } else {
-            val viewModel: InstrumentTunerViewModel = hiltViewModel()
-            InstrumentTuner(
-                canNavigateUp = false,
-                onNavigateUpClicked = onNavigateUpClicked,
-                onPreferenceButtonClicked = { controller.navigate(PreferencesGraphRoute) },
-                onSharpFlatClicked = { preferences.switchEnharmonicPreference() },
-                onReferenceNoteClicked = {
-                    controller.navigate(
-                        // provided by musicalScalePropertiesGraph
-                        ReferenceFrequencyDialogRoute(
-                            temperamentResources.musicalScale.value, null
+            // control view model more closely to allow clearing it, when the scientific tuner
+            // is active.
+            CompositionLocalProvider(LocalViewModelStoreOwner provides storeOwner) {
+                val viewModel: InstrumentTunerViewModel = hiltViewModel()
+                InstrumentTuner(
+                    canNavigateUp = false,
+                    onNavigateUpClicked = onNavigateUpClicked,
+                    onPreferenceButtonClicked = { controller.navigate(PreferencesGraphRoute) },
+                    onSharpFlatClicked = { preferences.switchEnharmonicPreference() },
+                    onReferenceNoteClicked = {
+                        controller.navigate(
+                            // provided by musicalScalePropertiesGraph
+                            ReferenceFrequencyDialogRoute(
+                                temperamentResources.musicalScale.value, null
+                            )
                         )
-                    )
-                },
-                onTemperamentClicked = { controller.navigate(TemperamentDialogRoute) },
-                onInstrumentButtonClicked = { controller.navigate(InstrumentsRoute) },
-                onStretchTuningClicked = {
-                    controller.navigate(StretchTuningOverviewRoute)
-                },
-                data = viewModel
-            )
+                    },
+                    onTemperamentClicked = { controller.navigate(TemperamentDialogRoute) },
+                    onInstrumentButtonClicked = { controller.navigate(InstrumentsRoute) },
+                    onStretchTuningClicked = {
+                        controller.navigate(StretchTuningOverviewRoute)
+                    },
+                    data = viewModel
+                )
+            }
         }
     }
 
