@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <stop_token>
 #include <vector>
 
 namespace pitchfinder {
@@ -133,8 +134,6 @@ std::size_t ResultQueue::size() const {
   return _size;
 }
 
-ResultQueue::~ResultQueue() { abort_pop(); }
-
 ResultQueue::ResultPtr ResultQueue::create() const {
   // no locking required since arena has own lock
   return {arena};
@@ -172,14 +171,14 @@ void ResultQueue::push(const ResultPtr &element) {
 //   return r;
 // }
 
-ResultQueue::ResultPtr ResultQueue::pop() {
+ResultQueue::ResultPtr ResultQueue::pop(const std::stop_token &stoken) {
   std::unique_lock lock(mutex);
 
-  cv.wait(lock, [this] { return _size > 0 || abort_pop_flag; });
+  const auto success = cv.wait(lock, stoken, [this] { return _size > 0; });
 
   ResultPtr result;
 
-  if (_size > 0) {
+  if (success) {
     auto i = _index0;
     ++_index0;
     --_size;
@@ -189,15 +188,7 @@ ResultQueue::ResultPtr ResultQueue::pop() {
     queue[i] = ResultPtr();
   }
 
-  abort_pop_flag = false;
   return result;
-}
-
-void ResultQueue::abort_pop() {
-  std::unique_lock lk(mutex);
-  abort_pop_flag = true;
-  lk.unlock();
-  cv.notify_all();
 }
 
 } // namespace pitchfinder

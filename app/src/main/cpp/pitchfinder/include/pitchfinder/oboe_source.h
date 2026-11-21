@@ -5,6 +5,7 @@
 #include "pitchfinder/harmonic_finder.h"
 #include "pitchfinder/pitch_finder.h"
 #include "pitchfinder/result_queue.h"
+#include <atomic>
 #include <cstdint>
 #include <oboe/AudioStreamCallback.h>
 #include <oboe/Oboe.h>
@@ -30,6 +31,9 @@ private:
     HarmonicFinder::Paras harmonic_finder_paras;
   };
 
+  /** Signal for starting stopping the pitch finder. */
+  enum class StartStopSignal { Start, Stop, None };
+
 public:
   /** Meta data when getting samples. */
   struct SamplesMetaData {
@@ -37,10 +41,14 @@ public:
     std::int32_t sample_rate;
   };
 
-  /** Start pitch detection.
-   * @return true on success, false if failed.
-   */
-  bool start();
+  /** Constructor. */
+  OboeSource();
+
+  /** Destructor. */
+  ~OboeSource();
+
+  /** Start pitch detection. */
+  void start();
 
   /** Stop pitch detection. */
   void stop();
@@ -74,7 +82,7 @@ public:
   /** Get new result and remove it from the internal queue.
    * If currently no result is available, this will block until one becomes
    * available. However, only, if pitch detection is currently running. If no
-   * pitch detection is running, this will immediately return with and empty
+   * pitch detection is running, this will immediately return with an empty
    * ptr. When `stop_pitch_detection()` is called, this will also return with
    * and empty ptr.
    */
@@ -106,6 +114,21 @@ public:
                          oboe::Result result) override;
 
 private:
+  /** Start pitch finding.
+   * @note This will internally use the config_mutex.
+   * @note Only supposed to be called by the start_stop_thread.
+   * @note If function returns true, a stream was created and started.
+   * @return True if start was successful.
+   */
+  bool start_impl();
+
+  /** Stop pitch finding.
+   * @note This will internally use the config_mutex.
+   * @note Only supposed to be called by the start_stop_thread.
+   * @note After function returns, the stream will be reset.
+   */
+  void stop_impl();
+
   /** Create new stream. */
   std::shared_ptr<oboe::AudioStream> create_stream();
 
@@ -118,40 +141,67 @@ private:
   /** This mutex protects basically all class members. */
   std::mutex config_mutex;
 
-  /** Flag which tells if the pitchfinder was started.
-   * Access must be protected under config_mutex.
-   */
-  bool _is_started{false};
-
-  std::jthread pitch_finder_thread;
-
-  std::stop_token pitch_finder_thread_stop_token;
-
   /** Pitch finder parameters.
    * Access must be protected under config_mutex.
    */
   PitchFinderParas pitch_finder_paras;
 
+  /** The stream, which does the recording. */
   std::shared_ptr<oboe::AudioStream> stream;
 
   /** Buffer which stores samples and returns chunks for the pitch detection. */
   ChunkGenerator chunk_generator;
+
   /** Here we store the pitch finder results. */
   ResultQueue result_queue{4};
-
-  // /** Currently used sample rate.
-  //  * This is the value we obtained during the last onAudioReady-call.
-  //  * This is protected by the `extra_samples_buffer_mutex`.
-  //  */
-  // std::int32_t _sample_rate{0};
 
   /** Duration which defines how many samples should be at least stored.
    * This defines how many samples one can obtain.
    */
   std::atomic<float> samples_buffer_duration{0};
 
+  /** Chunk generator size required for returning samples.
+   * This is controlled by set_samples_buffer_duration(), and the current sample
+   * rate.
+   */
   std::atomic<std::size_t> samples_driven_buffer_size{0};
+
+  /** Chunk generator size depending on the evaluation chunk size. */
   std::atomic<std::size_t> chunk_driven_buffer_size{0};
+
+  /** Condition variable for the start/stop thread.
+   * This is used to wait for changes of the start_stop_signal.
+   */
+  std::condition_variable_any start_stop_cv;
+
+  /** Start/stop signal.
+   * We do not start/stop the pitch finder thread directly but use another
+   * thread which handles the starting and stopping. This is to avoid freezes,
+   * since start can take a while.
+   */
+  StartStopSignal start_stop_signal{StartStopSignal::None};
+
+  /** Info if pitchfinder is currently running or not.
+   * This is supposed to be only modified by the start_stop thread. */
+  std::atomic_bool is_started{false};
+
+  /** Stop token from pitchfinder thread.
+   * Protected under config_mutex.
+   */
+  std::stop_token pitch_finder_thread_stop_token;
+
+  /** Pitch finder thread.
+   * Only to be touched by start_stop_thread.
+   * @warning Make sure that this stay at the end of the class, just before
+   * start_stop_thread to avoid deadlocks!
+   */
+  std::jthread pitch_finder_thread;
+
+  /** Thread handle start and stop of finding pitch.
+   * @warning This must come as last class variable, to avoid deadlocks becuase
+   * other variables are destroyed first.
+   */
+  std::jthread start_stop_thread;
 };
 
 } // namespace pitchfinder

@@ -56,11 +56,11 @@ Java_de_moekadu_tuner_pitchfinder_PitchFinder_updateParameters(
           window_type});
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
+extern "C" JNIEXPORT void JNICALL
 Java_de_moekadu_tuner_pitchfinder_PitchFinder_start(JNIEnv *env, jobject thiz,
                                                     jlong cpp_object) {
   auto ptr = reinterpret_cast<pitchfinder::OboeSource *>(cpp_object);
-  return static_cast<jboolean>(ptr->start());
+  ptr->start();
 }
 
 extern "C" JNIEXPORT void JNICALL

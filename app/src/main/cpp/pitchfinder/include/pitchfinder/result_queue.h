@@ -6,6 +6,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <stop_token>
 
 namespace pitchfinder {
 
@@ -115,10 +116,10 @@ public:
    * @param capacity Maximum number of elements in this queue. If queue is full
    * and another element is pushed, the oldest will be removed.
    */
-  ResultQueue(std::size_t capacity);
+  explicit ResultQueue(std::size_t capacity);
 
   /** Destructor. */
-  ~ResultQueue();
+  ~ResultQueue() = default;
 
   /** Clear result queue. */
   void clear();
@@ -135,14 +136,11 @@ public:
   void push(const ResultPtr &element);
 
   /** Remove element from the queue.
-   * If currently no element is available, this will block. Call `abort_pop()`
-   * from another thread to make this return.
-   * @return Removed element or empty pointer if `abort_pop()` was called.
+   * If currently no element is available, this will block.
+   * @param stoken Stop token which allows to abort the pop.
+   * @return Removed element or empty pointer if `stoken` fired.
    */
-  ResultPtr pop();
-
-  /** This will make blocking `pop()`-calls return immediately. */
-  void abort_pop();
+  ResultPtr pop(const std::stop_token &stoken);
 
 private:
   /** Mutex protecting the class internals. */
@@ -158,8 +156,7 @@ private:
    */
   std::shared_ptr<Arena> arena;
 
-  bool abort_pop_flag{false};
-  std::condition_variable cv;
+  std::condition_variable_any cv;
 };
 
 } // namespace pitchfinder
