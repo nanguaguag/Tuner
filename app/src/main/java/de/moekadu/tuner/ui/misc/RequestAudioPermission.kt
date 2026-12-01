@@ -21,7 +21,10 @@ package de.moekadu.tuner.ui.misc
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +90,7 @@ fun rememberAudioPermissionGranted(): Boolean {
 private fun CoroutineScope.launchSnackbar(
     context: Context,
     snackbarHostState: SnackbarHostState,
+    shouldShowRationale: Boolean,
     requestPermission: () -> Unit
 ) {
     launch {
@@ -98,7 +102,15 @@ private fun CoroutineScope.launchSnackbar(
         when (result) {
             SnackbarResult.Dismissed -> {}
             SnackbarResult.ActionPerformed -> {
-                requestPermission()
+                if (shouldShowRationale) {
+                    requestPermission()
+                } else {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                }
             }
         }
     }
@@ -126,13 +138,13 @@ fun rememberTunerAudioPermission(snackbarHostState: SnackbarHostState): Boolean 
     LaunchedEffect(status, reopenSnackbarChannel) {
         if (!status.isGranted) {
             if (status.shouldShowRationale) {
-                launchSnackbar(context, snackbarHostState, requestPermission)
+                launchSnackbar(context, snackbarHostState, status.shouldShowRationale, requestPermission)
             } else {
                 requestPermission()
             }
 
             for (reopen in reopenSnackbarChannel) {
-                launchSnackbar(context, snackbarHostState, requestPermission)
+                launchSnackbar(context, snackbarHostState, status.shouldShowRationale, requestPermission)
             }
         }
     }
