@@ -20,6 +20,7 @@ package de.moekadu.tuner.misc
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -142,8 +143,8 @@ fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray, i
     val blockAlign = (numChannels * (bitsPerSample / 8)).toShort()
     val dataSize = indexEnd * bitsPerSample / 8
 
-    //val fileSizeInBytes = 44 + bitsPerSample / 8 * data.size
-    context.contentResolver?.openOutputStream(uri, "wt")?.use { stream ->
+    try {
+        context.contentResolver?.openOutputStream(uri, "w")?.use { stream ->
         val channel = Channels.newChannel(stream)
 
         val buffer = ByteBuffer.allocate(64)
@@ -185,5 +186,8 @@ fun writeWave(context: Context?, uri: Uri?, sampleRate: Int, data: FloatArray, i
         dataBuffer.limit(dataBufferFloat.limit() * (bitsPerSample / 8))
         channel.write(dataBuffer)
         channel.close()
+        }
+    } catch (e: Exception) {
+        Log.e("Tuner", "WaveWriter: Failed to write wave file to $uri", e)
     }
 }
