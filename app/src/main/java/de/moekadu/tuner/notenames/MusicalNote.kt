@@ -127,7 +127,7 @@ data class MusicalNote(val base: BaseNote, val modifier: NoteModifier, val octav
         fun fromString(string: String): MusicalNote {
             val className = "MusicalNote"
             if (string.length < className.length + 2 || string.substring(0, className.length + 1) != "$className(" || string.substring(string.length-1, string.length) != ")")
-                throw RuntimeException("$className.fromString: $string cannot be parsed")
+                throw IllegalArgumentException("$className.fromString: $string cannot be parsed")
             val contentString = string.substring(className.length + 1, string.length-1)
             var base = BaseNote.None
             var modifier = NoteModifier.None
